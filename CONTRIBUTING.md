@@ -19,6 +19,9 @@ explicit non-goals, see [ROADMAP.md](ROADMAP.md).
 - **Finding small tasks:** issues suited for new or casual contributors are
   labeled [`good first issue`](https://github.com/tksuns12/open-secret-manager/issues?q=is%3Aopen+label%3A%22good+first+issue%22)
   or `ready-for-human` (see [`docs/agents/triage-labels.md`](docs/agents/triage-labels.md)).
+- **Questions, design ideas & external reviews:** start a thread in
+  [GitHub Discussions](https://github.com/tksuns12/open-secret-manager/discussions)
+  (for security reviews, see [docs/review-packet.md](docs/review-packet.md)).
 
 ## Coding standards
 

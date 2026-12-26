@@ -113,8 +113,8 @@ surface. The project explicitly does **not** intend to:
    (`bus_factor >= 2`, `two_person_review >= 50%`); per-file
    `SPDX-FileCopyrightText` and `SPDX-License-Identifier: GPL-3.0-only` headers
    are enforced in CI (`scripts/check-spdx.mjs`), and automated LLVM coverage
-   (`scripts/coverage.sh`, **92.29% lines (`31,638 / 34,280`), 90.37% regions,
-   91.18% functions** across the 7 core security crates as of 2026-12-26) meets
+   (`scripts/coverage.sh`, **93.23% lines (`31,960 / 34,280`), 90.90% regions,
+   91.49% functions** across the 7 core security crates as of 2026-12-27) meets
    the OpenSSF Gold >90% statement coverage threshold.
 4. **Additional vault capabilities within the strict security boundary:**
    Bounded encrypted file attachments ([ADR-0004](docs/adr/0004-encrypted-file-attachments.md)),
@@ -153,6 +153,7 @@ surface. The project explicitly does **not** intend to:
    512 MiB backup/ingress stress tests (#63) are implemented while preserving
    zero-plaintext UI, write-only secrets, vault-agnostic browser messaging, and
    Raft membership invariants in [`docs/threat-model.md`](docs/threat-model.md).
-   Scoped next tracks live in GitHub Issues: FIDO2 `hmac-secret` hardware key
-   2FA (#98, using the extension slot reserved in ADR-0007) and optional Desktop
-   global quick-access shortcut (remaining scope of #85).
+   Scoped next track in GitHub Issues: FIDO2 `hmac-secret` hardware key
+   2FA (#98, using the extension slot reserved in ADR-0007). (Global
+   quick-access shortcuts from #85 remain intentionally deferred after
+   shipping the opt-in system tray mode in #145 / `desktop-v0.9.0`.)

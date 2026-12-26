@@ -533,4 +533,122 @@ class EditTest {
         assertEquals("+44-1234", text("identity-phone"))
         assertEquals("••••••••", text("identity-passport"))
     }
+
+    @Test
+    fun extraUrlsCanBeAddedDisplayedAndRemoved() {
+        unlocked()
+        compose.onNodeWithTag("new-item").performClick()
+        waitFor("edit-title")
+        compose.onNodeWithTag("edit-title").performTextInput("Multi Site")
+        compose.onNodeWithTag("edit-username").performTextInput("owner@multi.example")
+        compose.onNodeWithTag("edit-url").performScrollTo().performTextInput("https://primary.example.test")
+
+        compose.onNodeWithTag("add-extra-url").performScrollTo().performClick()
+        waitFor("edit-extra-url-0")
+        compose.onNodeWithTag("edit-extra-url-0").performScrollTo().performTextInput("https://portal.example.test")
+        compose.onNodeWithTag("add-extra-url").performScrollTo().performClick()
+        waitFor("edit-extra-url-1")
+        compose.onNodeWithTag("edit-extra-url-1").performScrollTo().performTextInput("https://auth.example.test")
+        save()
+
+        waitFor("detail-extra-urls")
+        val shown = text("detail-extra-urls")
+        assertTrue(shown.contains("https://portal.example.test"))
+        assertTrue(shown.contains("https://auth.example.test"))
+
+        compose.onNodeWithTag("edit").performClick()
+        waitFor("remove-extra-url-0")
+        compose.onNodeWithTag("remove-extra-url-0").performScrollTo().performClick()
+        save()
+
+        waitFor("detail-extra-urls")
+        assertEquals("https://auth.example.test", text("detail-extra-urls"))
+    }
+
+    @Test
+    fun anItemInConflictCanBeReviewedAndResolvedInApp() {
+        unlocked()
+        compose.onNodeWithTag("item:Shared, as this device has it").performClick()
+        waitFor("review-conflict")
+        compose.onAllNodesWithTag("edit").assertCountEquals(0)
+        compose.onAllNodesWithTag("delete").assertCountEquals(0)
+
+        compose.onNodeWithTag("review-conflict").performScrollTo().performClick()
+        waitFor("conflict-version-0")
+        waitFor("conflict-version-1")
+        val hasDiffers =
+            compose.onAllNodesWithTag("conflict-differs-0").fetchSemanticsNodes().isNotEmpty() ||
+                compose.onAllNodesWithTag("conflict-differs-1").fetchSemanticsNodes().isNotEmpty()
+        assertTrue(hasDiffers)
+
+        compose.onNodeWithTag("keep-version-0").performScrollTo().performClick()
+        waitFor("confirm-keep-version")
+        compose.onNodeWithTag("confirm-keep-version").performClick()
+
+        waitFor("edit")
+        compose.onAllNodesWithTag("review-conflict").assertCountEquals(0)
+    }
+
+    @Test
+    fun backupReminderBannerAppearsWhenDueAndOpensBackupScreen() {
+        Generator.forget(instrumentation.targetContext)
+        session.reopenForTests { folder ->
+            BiometricUnlock(instrumentation.targetContext).disable()
+            instrumentation.context.assets.open("format-7-vault.sqlite3").use { input ->
+                File(folder, "vault.sqlite3").outputStream().use { output -> input.copyTo(output) }
+            }
+            Device.open(folder.path, AndroidKeystore).use { dev ->
+                dev.unlock(password)
+                dev.backupAge()
+                dev.lock()
+            }
+            val recordFile = File(folder, "backups.json")
+            val json = org.json.JSONObject(recordFile.readText())
+            json.put("since", (System.currentTimeMillis() / 1000L) - 2L * 86_400L)
+            json.put("last_backup", org.json.JSONObject.NULL)
+            recordFile.writeText(json.toString())
+        }
+        waitFor("locked")
+        compose.onNodeWithTag("password").performTextInput(password)
+        compose.onNodeWithTag("unlock").performClick()
+        waitFor("item:Bank")
+        waitFor("backup-reminder")
+
+        compose.onNodeWithTag("backup-reminder-action").performClick()
+        waitFor("choose-verify-backup")
+    }
+
+    @Test
+    fun keyfileTwoFactorSettingsAndPolicyALockScreen() {
+        // 1) Keyfile 2FA off: Settings -> Local keyfile 2FA shows off state and blocks submit until file + password.
+        unlocked()
+        compose.onNodeWithTag("settings").performClick()
+        waitFor("settings-keyfile")
+        compose.onNodeWithTag("settings-keyfile").performScrollTo().performClick()
+        waitFor("keyfile-status")
+        assertTrue(text("keyfile-status").contains("Local keyfile 2FA is off"))
+        compose.onNodeWithTag("generate-keyfile").performScrollTo().assertExists()
+        compose.onNodeWithTag("enable-keyfile-submit").performScrollTo().assertIsNotEnabled()
+
+        // 2) Keyfile 2FA enabled: lock screen enforces Policy A (biometric disabled + file picker required).
+        session.reopenForTests { folder ->
+            BiometricUnlock(instrumentation.targetContext).disable()
+            instrumentation.context.assets.open("format-7-vault.sqlite3").use { input ->
+                File(folder, "vault.sqlite3").outputStream().use { output -> input.copyTo(output) }
+            }
+            Device.open(folder.path, AndroidKeystore).use { dev ->
+                dev.unlock(password)
+                val kf = File(folder, "test-ui-2fa.key")
+                kf.delete()
+                dev.generateKeyfile(kf.path)
+                dev.enableKeyfile(password, kf.path)
+                dev.lock()
+            }
+        }
+        waitFor("locked")
+        waitFor("keyfile-biometric-blocked")
+        compose.onAllNodesWithTag("unlock-biometric").assertCountEquals(0)
+        compose.onNodeWithTag("password").performTextInput(password)
+        compose.onNodeWithTag("unlock").assertIsNotEnabled()
+    }
 }

@@ -1446,6 +1446,914 @@ fn vault_export_kdbx_writes_private_file_excludes_trash_and_counts_missing_blobs
         .is_err());
 }
 
+const KDF_AES_KDBX4: [u8; 16] = [
+    0x7C, 0x02, 0xBB, 0x82, 0x79, 0xA7, 0x4A, 0xC0, 0x92, 0x7D, 0x11, 0x4A, 0x00, 0x64, 0x82, 0x38,
+];
+
+fn crc32_test(bytes: &[u8]) -> u32 {
+    let mut crc = 0xFFFF_FFFFu32;
+    for &b in bytes {
+        crc ^= u32::from(b);
+        for _ in 0..8 {
+            let mask = (crc & 1).wrapping_neg();
+            crc = (crc >> 1) ^ (0xEDB8_8320 & mask);
+        }
+    }
+    !crc
+}
+
+/// Builds a KDBX 3.1 database with arbitrary raw header fields and inner payload bytes.
+fn build_custom_kdbx3(
+    password: &str,
+    fields: &[(u8, Vec<u8>)],
+    inner_override: Option<Vec<u8>>,
+    payload_bytes: &[u8],
+) -> Vec<u8> {
+    let mut header = Vec::new();
+    header.extend_from_slice(&[0x03, 0xD9, 0xA2, 0x9A, 0x67, 0xFB, 0x4B, 0xB5]);
+    header.extend_from_slice(&1u16.to_le_bytes());
+    header.extend_from_slice(&3u16.to_le_bytes());
+    let mut master_seed = [0x11u8; 32];
+    let mut transform_seed = [0x22u8; 32];
+    let mut rounds = 2u64;
+    let mut iv = [0x33u8; 16];
+    let mut stream_start = [0x55u8; 32];
+    for (id, data) in fields {
+        header.push(*id);
+        header.extend_from_slice(&(data.len() as u16).to_le_bytes());
+        header.extend_from_slice(data);
+        match id {
+            4 if data.len() == 32 => master_seed.copy_from_slice(data),
+            5 if data.len() == 32 => transform_seed.copy_from_slice(data),
+            6 if data.len() == 8 => {
+                rounds = u64::from_le_bytes(data.as_slice().try_into().unwrap())
+            }
+            7 if data.len() == 16 => iv.copy_from_slice(data),
+            9 if data.len() == 32 => stream_start.copy_from_slice(data),
+            _ => {}
+        }
+    }
+    header.push(0);
+    header.extend_from_slice(&4u16.to_le_bytes());
+    header.extend_from_slice(b"\r\n\r\n");
+
+    let inner = inner_override.unwrap_or_else(|| {
+        let mut buf = Vec::new();
+        buf.extend_from_slice(&stream_start);
+        buf.extend_from_slice(&0u32.to_le_bytes());
+        let blk_hash: [u8; 32] = Sha256::digest(payload_bytes).into();
+        buf.extend_from_slice(&blk_hash);
+        buf.extend_from_slice(&(payload_bytes.len() as u32).to_le_bytes());
+        buf.extend_from_slice(payload_bytes);
+        buf.extend_from_slice(&1u32.to_le_bytes());
+        buf.extend_from_slice(&[0u8; 32]);
+        buf.extend_from_slice(&0u32.to_le_bytes());
+        buf
+    });
+
+    let composite: [u8; 32] = Sha256::digest(Sha256::digest(password.as_bytes())).into();
+    let aes = Aes256::new((&transform_seed).into());
+    let mut left: [u8; 16] = composite[..16].try_into().unwrap();
+    let mut right: [u8; 16] = composite[16..32].try_into().unwrap();
+    for _ in 0..rounds.min(100) {
+        aes.encrypt_block((&mut left).into());
+        aes.encrypt_block((&mut right).into());
+    }
+    let mut th = Sha256::new();
+    th.update(left);
+    th.update(right);
+    let transformed: [u8; 32] = th.finalize().into();
+
+    let mut mh = Sha256::new();
+    mh.update(master_seed);
+    mh.update(transformed);
+    let master_key: [u8; 32] = mh.finalize().into();
+
+    let ciphertext = aes256_cbc_encrypt(&master_key, &iv, &inner);
+    let mut out = header;
+    out.extend_from_slice(&ciphertext);
+    out
+}
+
+#[test]
+fn kdbx_header_keyfile_and_version_rejections() {
+    let pw = random_test_secret("kdbx-reject");
+
+    // Too short, wrong SIG1, wrong SIG2, unsupported major version (2 and 5).
+    assert!(preview_kdbx_import(&[0u8; 8], &pw, None).is_err());
+    assert!(preview_kdbx_import(&[0u8; 16], &pw, None).is_err());
+    let mut bad_sig2 = vec![0x03, 0xD9, 0xA2, 0x9A, 0x00, 0x00, 0x00, 0x00, 0, 0, 4, 0];
+    assert!(preview_kdbx_import(&bad_sig2, &pw, None).is_err());
+    bad_sig2[4..8].copy_from_slice(&[0x67, 0xFB, 0x4B, 0xB5]);
+    bad_sig2[10..12].copy_from_slice(&5u16.to_le_bytes());
+    assert!(preview_kdbx_import(&bad_sig2, &pw, None).is_err());
+
+    let valid = build_kdbx3_sample(&pw, 2, false, |_| {
+        "<KeePassFile><Root><Group><Name>Root</Name><Entry>\
+         <String><Key>Title</Key><Value>One</Value></String>\
+         </Group></Root></KeePassFile>"
+            .replace("</Entry>", "")
+            .replace(
+                "<Value>One</Value></String>",
+                "<Value>One</Value></String></Entry>",
+            )
+    });
+
+    // Empty and oversized (> 1 MiB) keyfiles rejected before decryption.
+    assert!(preview_kdbx_import(&valid, &pw, Some(b"")).is_err());
+    let huge_kf = vec![0xAAu8; 1024 * 1024 + 1];
+    assert!(preview_kdbx_import(&valid, &pw, Some(&huge_kf)).is_err());
+
+    // Malformed XML KeyFiles (missing Data, bad v2 hex/len/hash, bad v1 base64/len).
+    for bad_xml in [
+        "<KeyFile><Meta><Version>2.0</Version></Meta></KeyFile>",
+        "<KeyFile><Meta><Version>2.0</Version></Meta><Key><Data>zzzz</Data></Key></KeyFile>",
+        "<KeyFile><Meta><Version>2.0</Version></Meta><Key><Data>00112233</Data></Key></KeyFile>",
+        "<KeyFile><Meta><Version>2.0</Version></Meta><Key><Data Hash=\"zzzz\">\
+         00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF</Data></Key></KeyFile>",
+        "<KeyFile><Meta><Version>2.0</Version></Meta><Key><Data Hash=\"0011\">\
+         00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF</Data></Key></KeyFile>",
+        "<KeyFile><Meta><Version>1.00</Version></Meta><Key><Data>!!!invalid!!!</Data></Key></KeyFile>",
+        "<KeyFile><Meta><Version>1.00</Version></Meta><Key><Data>AQIDBA==</Data></Key></KeyFile>",
+    ] {
+        assert!(
+            preview_kdbx_import(&valid, &pw, Some(bad_xml.as_bytes())).is_err(),
+            "expected failure for malformed keyfile: {bad_xml}"
+        );
+    }
+
+    // Non-<KeyFile> XML falls back to arbitrary SHA-256 keyfile hashing cleanly.
+    let other_xml = b"<NotAKeyFile>payload</NotAKeyFile>";
+    let other_xml_hash: [u8; 32] = Sha256::digest(other_xml).into();
+    let xml_kf_db = build_kdbx4_sample(
+        &pw,
+        Some(&other_xml_hash),
+        Algorithm::Argon2id,
+        true,
+        false,
+        64 * 1024,
+        1,
+        1,
+        &[],
+        "<KeePassFile><Root><Group><Name>Root</Name><Entry>\
+         <String><Key>Title</Key><Value>XmlFallback</Value></String>\
+         </Entry></Group></Root></KeePassFile>",
+        &[0x12u8; 32],
+    );
+    let preview = preview_kdbx_import(&xml_kf_db, &pw, Some(other_xml)).unwrap();
+    assert_eq!(preview.items()[0].title, "XmlFallback");
+
+    // Missing KeePassFile root element and empty database both fail closed.
+    let wrong_root = build_kdbx3_sample(&pw, 2, false, |_| "<OtherRoot/>".to_owned());
+    assert!(preview_kdbx_import(&wrong_root, &pw, None).is_err());
+    let empty_db = build_kdbx3_sample(&pw, 2, false, |_| {
+        "<KeePassFile><Root><Group><Name>Root</Name></Group></Root></KeePassFile>".to_owned()
+    });
+    assert!(preview_kdbx_import(&empty_db, &pw, None).is_err());
+}
+
+#[test]
+fn kdbx3_uncompressed_tamper_and_header_edge_cases() {
+    let pw = random_test_secret("kdbx3-edge");
+    let min_xml = "<KeePassFile><Root><Group><Name>Root</Name><Entry>\
+                   <String><Key>Title</Key><Value>Plain3</Value></String>\
+                   </Entry></Group></Root></KeePassFile>";
+
+    // Valid uncompressed KDBX 3.1 with Comment (id 1) and unknown header field (id 99).
+    let base_fields = || -> Vec<(u8, Vec<u8>)> {
+        vec![
+            (1, b"comment".to_vec()),
+            (99, b"ignored".to_vec()),
+            (2, CIPHER_AES256_CBC.to_vec()),
+            (3, 0u32.to_le_bytes().to_vec()), // uncompressed
+            (4, vec![0x11u8; 32]),
+            (5, vec![0x22u8; 32]),
+            (6, 2u64.to_le_bytes().to_vec()),
+            (7, vec![0x33u8; 16]),
+            (8, vec![0x44u8; 32]),
+            (9, vec![0x55u8; 32]),
+            (10, 0u32.to_le_bytes().to_vec()), // InnerStreamCipher::None
+        ]
+    };
+    let ok = build_custom_kdbx3(&pw, &base_fields(), None, min_xml.as_bytes());
+    let preview = preview_kdbx_import(&ok, &pw, None).unwrap();
+    assert_eq!(preview.items()[0].title, "Plain3");
+
+    // HeaderHash mismatch inside <Meta><HeaderHash>.
+    let bad_hdr_hash = build_kdbx3_sample(&pw, 2, false, |mut h| {
+        h[0] ^= 0xFF;
+        format!(
+            "<KeePassFile><Meta><HeaderHash>{}</HeaderHash></Meta>\
+             <Root><Group><Name>Root</Name><Entry>\
+             <String><Key>Title</Key><Value>BadHash</Value></String>\
+             </Entry></Group></Root></KeePassFile>",
+            Base64::encode_string(&h)
+        )
+    });
+    assert!(preview_kdbx_import(&bad_hdr_hash, &pw, None).is_err());
+
+    // Header field rejections: unsupported cipher, compression=2, short master/transform/stream seeds,
+    // rounds=0, bad AES IV length, missing Salsa20/ChaCha20 key, unsupported inner cipher.
+    let bad_variants: Vec<Vec<(u8, Vec<u8>)>> = vec![
+        {
+            let mut f = base_fields();
+            f[2].1 = vec![0xFFu8; 16];
+            f
+        },
+        {
+            let mut f = base_fields();
+            f[3].1 = 2u32.to_le_bytes().to_vec();
+            f
+        },
+        {
+            let mut f = base_fields();
+            f[4].1 = vec![0x11u8; 16];
+            f
+        },
+        {
+            let mut f = base_fields();
+            f[5].1 = vec![0x22u8; 16];
+            f
+        },
+        {
+            let mut f = base_fields();
+            f[6].1 = 0u64.to_le_bytes().to_vec();
+            f
+        },
+        {
+            let mut f = base_fields();
+            f[7].1 = vec![0x33u8; 12];
+            f
+        },
+        {
+            let mut f = base_fields();
+            f[9].1 = vec![0x55u8; 16];
+            f
+        },
+        {
+            let mut f = base_fields();
+            f.retain(|(id, _)| *id != 8);
+            f.last_mut().unwrap().1 = 2u32.to_le_bytes().to_vec(); // Salsa20 without key
+            f
+        },
+        {
+            let mut f = base_fields();
+            f.retain(|(id, _)| *id != 8);
+            f.last_mut().unwrap().1 = 3u32.to_le_bytes().to_vec(); // ChaCha20 without key
+            f
+        },
+        {
+            let mut f = base_fields();
+            f.last_mut().unwrap().1 = 99u32.to_le_bytes().to_vec(); // unsupported inner cipher
+            f
+        },
+    ];
+    for fields in bad_variants {
+        let db = build_custom_kdbx3(&pw, &fields, None, min_xml.as_bytes());
+        assert!(preview_kdbx_import(&db, &pw, None).is_err());
+    }
+
+    // Truncated KDBX 3 header and truncated header field.
+    assert!(preview_kdbx_import(&ok[..13], &pw, None).is_err());
+    let mut trunc_field = ok[..12].to_vec();
+    trunc_field.push(4);
+    trunc_field.extend_from_slice(&32u16.to_le_bytes());
+    trunc_field.extend_from_slice(&[0u8; 5]);
+    assert!(preview_kdbx_import(&trunc_field, &pw, None).is_err());
+
+    // Invalid AES-CBC ciphertext length (non-multiple of 16).
+    let mut odd_ct = ok.clone();
+    odd_ct.push(0x42);
+    assert!(preview_kdbx_import(&odd_ct, &pw, None).is_err());
+
+    // HashedBlockStream failure modes: truncated stream, wrong block index, bad terminator hash,
+    // trailing bytes after terminator, truncated block payload, bad block SHA-256.
+    let stream_start = [0x55u8; 32];
+    let bad_streams: Vec<Vec<u8>> = vec![
+        // Truncated block header
+        [&stream_start[..], &[0u8; 10]].concat(),
+        // Wrong block sequence id (1 instead of 0)
+        [
+            &stream_start[..],
+            &1u32.to_le_bytes(),
+            &[0u8; 32],
+            &0u32.to_le_bytes(),
+        ]
+        .concat(),
+        // Non-zero terminator hash
+        [
+            &stream_start[..],
+            &0u32.to_le_bytes(),
+            &[1u8; 32],
+            &0u32.to_le_bytes(),
+        ]
+        .concat(),
+        // Trailing bytes after terminator
+        [
+            &stream_start[..],
+            &0u32.to_le_bytes(),
+            &[0u8; 32],
+            &0u32.to_le_bytes(),
+            &[0xAA],
+        ]
+        .concat(),
+        // Truncated block payload
+        [
+            &stream_start[..],
+            &0u32.to_le_bytes(),
+            &[0u8; 32],
+            &100u32.to_le_bytes(),
+            b"short",
+        ]
+        .concat(),
+        // Corrupted block SHA-256
+        [
+            &stream_start[..],
+            &0u32.to_le_bytes(),
+            &[0xAAu8; 32],
+            &4u32.to_le_bytes(),
+            b"data",
+        ]
+        .concat(),
+    ];
+    for inner in bad_streams {
+        let db = build_custom_kdbx3(&pw, &base_fields(), Some(inner), b"");
+        assert!(preview_kdbx_import(&db, &pw, None).is_err());
+    }
+}
+
+#[test]
+fn kdbx4_aes_kdf_variant_dict_and_header_tamper_cases() {
+    let pw = random_test_secret("kdbx4-aeskdf");
+    let xml = "<KeePassFile><Root><Group><Name>Root</Name><Entry>\
+               <String><Key>Title</Key><Value>AesKdf4</Value></String>\
+               </Entry></Group></Root></KeePassFile>";
+
+    // 1) Valid KDBX 4.0 with AES-KDF + uncompressed payload + InnerStreamCipher::None + Comment/PublicCustomData/unknown fields + VariantDict Bool (0x08).
+    let master_seed = [0xA1u8; 32];
+    let kdf_salt = [0xB2u8; 32];
+    let iv = [0xC3u8; 12];
+    let rounds = 4u64;
+    let kdf_dict = build_variant_dict(&[
+        ("$UUID", 0x42, KDF_AES_KDBX4.to_vec()),
+        ("S", 0x42, kdf_salt.to_vec()),
+        ("R", 0x05, rounds.to_le_bytes().to_vec()),
+        ("ExtraBool", 0x08, vec![1]),
+    ]);
+    let push4 = |buf: &mut Vec<u8>, id: u8, data: &[u8]| {
+        buf.push(id);
+        buf.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        buf.extend_from_slice(data);
+    };
+    let mut header = Vec::new();
+    header.extend_from_slice(&[0x03, 0xD9, 0xA2, 0x9A, 0x67, 0xFB, 0x4B, 0xB5]);
+    header.extend_from_slice(&0u16.to_le_bytes());
+    header.extend_from_slice(&4u16.to_le_bytes());
+    push4(&mut header, 1, b"comment");
+    push4(&mut header, 12, b"public-custom");
+    push4(&mut header, 99, b"unknown");
+    push4(&mut header, 2, &CIPHER_CHACHA20);
+    push4(&mut header, 3, &0u32.to_le_bytes()); // uncompressed
+    push4(&mut header, 4, &master_seed);
+    push4(&mut header, 7, &iv);
+    push4(&mut header, 11, &kdf_dict);
+    push4(&mut header, 0, b"\r\n\r\n");
+
+    let composite: [u8; 32] = Sha256::digest(Sha256::digest(pw.as_bytes())).into();
+    let aes = Aes256::new((&kdf_salt).into());
+    let mut left: [u8; 16] = composite[..16].try_into().unwrap();
+    let mut right: [u8; 16] = composite[16..32].try_into().unwrap();
+    for _ in 0..rounds {
+        aes.encrypt_block((&mut left).into());
+        aes.encrypt_block((&mut right).into());
+    }
+    let mut th = Sha256::new();
+    th.update(left);
+    th.update(right);
+    let transformed: [u8; 32] = th.finalize().into();
+    let mut mh = Sha256::new();
+    mh.update(master_seed);
+    mh.update(transformed);
+    let master_key: [u8; 32] = mh.finalize().into();
+    let mut bh = Sha512::new();
+    bh.update(master_seed);
+    bh.update(transformed);
+    bh.update([0x01u8]);
+    let hmac_key_base: [u8; 64] = bh.finalize().into();
+    let block_key = |idx: u64| -> [u8; 64] {
+        let mut h = Sha512::new();
+        h.update(idx.to_le_bytes());
+        h.update(hmac_key_base);
+        h.finalize().into()
+    };
+    let header_sha: [u8; 32] = Sha256::digest(&header).into();
+    let mut hm = HmacSha256::new_from_slice(&block_key(u64::MAX)).unwrap();
+    hm.update(&header);
+    let header_hmac: [u8; 32] = hm.finalize().into_bytes().into();
+
+    let mut inner_plain = Vec::new();
+    push4(&mut inner_plain, 1, &0u32.to_le_bytes()); // InnerStreamCipher::None
+    push4(&mut inner_plain, 99, b"unknown-inner");
+    push4(&mut inner_plain, 0, &[]);
+    inner_plain.extend_from_slice(xml.as_bytes());
+    let mut ct = inner_plain;
+    ChaCha20::new((&master_key).into(), (&iv).into()).apply_keystream(&mut ct);
+
+    let mut valid_kdbx4 = header.clone();
+    valid_kdbx4.extend_from_slice(&header_sha);
+    valid_kdbx4.extend_from_slice(&header_hmac);
+    for (idx, chunk) in [(0u64, ct.as_slice()), (1u64, &[][..])] {
+        let len_u32 = chunk.len() as u32;
+        let mut m = HmacSha256::new_from_slice(&block_key(idx)).unwrap();
+        m.update(&idx.to_le_bytes());
+        m.update(&len_u32.to_le_bytes());
+        m.update(chunk);
+        let mac: [u8; 32] = m.finalize().into_bytes().into();
+        valid_kdbx4.extend_from_slice(&mac);
+        valid_kdbx4.extend_from_slice(&len_u32.to_le_bytes());
+        valid_kdbx4.extend_from_slice(chunk);
+    }
+
+    let preview = preview_kdbx_import(&valid_kdbx4, &pw, None).unwrap();
+    assert_eq!(preview.items()[0].title, "AesKdf4");
+
+    // 2) KDBX 4 outer header / digest / HMAC-stream truncations and tamper.
+    assert!(preview_kdbx_import(&valid_kdbx4[..13], &pw, None).is_err());
+    assert!(preview_kdbx_import(&header, &pw, None).is_err()); // missing digest & HMAC
+    let mut bad_sha = valid_kdbx4.clone();
+    bad_sha[header.len()] ^= 0x01;
+    assert!(preview_kdbx_import(&bad_sha, &pw, None).is_err());
+    // Truncated HMAC block stream & truncated HMAC block payload.
+    assert!(preview_kdbx_import(&valid_kdbx4[..header.len() + 64 + 10], &pw, None).is_err());
+    assert!(preview_kdbx_import(&valid_kdbx4[..header.len() + 64 + 36 + 2], &pw, None).is_err());
+
+    // 3) KDBX 4 VariantDictionary and KDF validation failures.
+    let make_kdbx4_with_kdf =
+        |kdf_bytes: Vec<u8>, compression: u32, mseed: &[u8], iv_bytes: &[u8]| {
+            let mut h = Vec::new();
+            h.extend_from_slice(&[0x03, 0xD9, 0xA2, 0x9A, 0x67, 0xFB, 0x4B, 0xB5]);
+            h.extend_from_slice(&0u16.to_le_bytes());
+            h.extend_from_slice(&4u16.to_le_bytes());
+            push4(&mut h, 2, &CIPHER_CHACHA20);
+            push4(&mut h, 3, &compression.to_le_bytes());
+            push4(&mut h, 4, mseed);
+            push4(&mut h, 7, iv_bytes);
+            push4(&mut h, 11, &kdf_bytes);
+            push4(&mut h, 0, b"\r\n\r\n");
+            let sha: [u8; 32] = Sha256::digest(&h).into();
+            h.extend_from_slice(&sha);
+            h.extend_from_slice(&[0u8; 32]); // dummy HMAC
+            h
+        };
+    let bad_kdfs: Vec<Vec<u8>> = vec![
+        vec![0x00],                                                       // truncated VD
+        vec![0x00, 0x02, 0x00],                                           // bad VD version
+        vec![0x00, 0x01],                                                 // unterminated VD
+        vec![0x00, 0x01, 0x04, 0x01],                                     // truncated key len
+        vec![0x00, 0x01, 0x04, 0x05, 0, 0, 0, b'A'],                      // truncated key
+        vec![0x00, 0x01, 0x04, 0x01, 0, 0, 0, b'A', 0x04, 0, 0, 0, 1],    // truncated value
+        vec![0x00, 0x01, 0x99, 0x01, 0, 0, 0, b'A', 0x01, 0, 0, 0, 1, 0], // unknown VD type
+        build_variant_dict(&[]),                                          // missing $UUID
+        build_variant_dict(&[("$UUID", 0x42, vec![0x99u8; 16])]),         // unsupported KDF
+        build_variant_dict(&[("$UUID", 0x42, KDF_AES_KDBX4.to_vec())]),   // bad AES salt
+        build_variant_dict(&[
+            ("$UUID", 0x42, KDF_AES_KDBX4.to_vec()),
+            ("S", 0x42, vec![1u8; 32]),
+        ]), // bad AES rounds
+        build_variant_dict(&[("$UUID", 0x42, KDF_ARGON2ID.to_vec())]),    // missing salt
+        build_variant_dict(&[
+            ("$UUID", 0x42, KDF_ARGON2ID.to_vec()),
+            ("S", 0x42, vec![1u8; 32]),
+        ]), // missing P
+        build_variant_dict(&[
+            ("$UUID", 0x42, KDF_ARGON2ID.to_vec()),
+            ("S", 0x42, vec![1u8; 32]),
+            ("P", 0x04, 1u32.to_le_bytes().to_vec()),
+        ]), // missing M
+        build_variant_dict(&[
+            ("$UUID", 0x42, KDF_ARGON2ID.to_vec()),
+            ("S", 0x42, vec![1u8; 32]),
+            ("P", 0x04, 1u32.to_le_bytes().to_vec()),
+            ("M", 0x05, (64u64 * 1024).to_le_bytes().to_vec()),
+        ]), // missing I
+        build_variant_dict(&[
+            ("$UUID", 0x42, KDF_ARGON2ID.to_vec()),
+            ("S", 0x42, vec![1u8; 32]),
+            ("P", 0x04, 1u32.to_le_bytes().to_vec()),
+            ("M", 0x05, (64u64 * 1024).to_le_bytes().to_vec()),
+            ("I", 0x05, 1u64.to_le_bytes().to_vec()),
+            ("V", 0x04, 0x99u32.to_le_bytes().to_vec()), // bad Argon2 version
+        ]),
+        build_variant_dict(&[
+            ("$UUID", 0x42, KDF_ARGON2ID.to_vec()),
+            ("S", 0x42, vec![1u8; 32]),
+            ("P", 0x04, 1u32.to_le_bytes().to_vec()),
+            ("M", 0x05, (64u64 * 1024).to_le_bytes().to_vec()),
+            ("I", 0x05, 1u64.to_le_bytes().to_vec()),
+            ("K", 0x42, vec![1u8; 8]), // unsupported Argon2 secret param
+        ]),
+        build_variant_dict(&[
+            ("$UUID", 0x42, KDF_ARGON2ID.to_vec()),
+            ("S", 0x42, vec![1u8; 32]),
+            ("P", 0x04, 0u32.to_le_bytes().to_vec()), // P = 0
+            ("M", 0x05, (64u64 * 1024).to_le_bytes().to_vec()),
+            ("I", 0x05, 1u64.to_le_bytes().to_vec()),
+        ]),
+        build_variant_dict(&[
+            ("$UUID", 0x42, KDF_ARGON2ID.to_vec()),
+            ("S", 0x42, vec![1u8; 32]),
+            ("P", 0x04, 1u32.to_le_bytes().to_vec()),
+            ("M", 0x05, (64u64 * 1024).to_le_bytes().to_vec()),
+            ("I", 0x05, 0u64.to_le_bytes().to_vec()), // I = 0
+        ]),
+        // Argon2d Version 0x10 (valid KDF derivation, fails later at dummy HMAC, exercising V0x10 branch)
+        build_variant_dict(&[
+            ("$UUID", 0x42, KDF_ARGON2D.to_vec()),
+            ("S", 0x42, vec![1u8; 32]),
+            ("P", 0x04, 1u32.to_le_bytes().to_vec()),
+            ("M", 0x05, (64u64 * 1024).to_le_bytes().to_vec()),
+            ("I", 0x05, 1u64.to_le_bytes().to_vec()),
+            ("V", 0x04, 0x10u32.to_le_bytes().to_vec()),
+        ]),
+    ];
+    for kd in bad_kdfs {
+        let db = make_kdbx4_with_kdf(kd, 0, &master_seed, &iv);
+        assert!(preview_kdbx_import(&db, &pw, None).is_err());
+    }
+    // Unsupported compression (2) and short master seed.
+    assert!(preview_kdbx_import(
+        &make_kdbx4_with_kdf(kdf_dict.clone(), 2, &master_seed, &iv),
+        &pw,
+        None
+    )
+    .is_err());
+    assert!(preview_kdbx_import(
+        &make_kdbx4_with_kdf(kdf_dict.clone(), 0, &[0u8; 16], &iv),
+        &pw,
+        None
+    )
+    .is_err());
+    // Wrong ChaCha20 IV length (16 bytes instead of 12) passes header HMAC if signed properly.
+    let mut bad_iv_hdr = Vec::new();
+    bad_iv_hdr.extend_from_slice(&[0x03, 0xD9, 0xA2, 0x9A, 0x67, 0xFB, 0x4B, 0xB5]);
+    bad_iv_hdr.extend_from_slice(&0u16.to_le_bytes());
+    bad_iv_hdr.extend_from_slice(&4u16.to_le_bytes());
+    push4(&mut bad_iv_hdr, 2, &CIPHER_CHACHA20);
+    push4(&mut bad_iv_hdr, 3, &0u32.to_le_bytes());
+    push4(&mut bad_iv_hdr, 4, &master_seed);
+    push4(&mut bad_iv_hdr, 7, &[0xC3u8; 16]);
+    push4(&mut bad_iv_hdr, 11, &kdf_dict);
+    push4(&mut bad_iv_hdr, 0, b"\r\n\r\n");
+    let bad_iv_sha: [u8; 32] = Sha256::digest(&bad_iv_hdr).into();
+    let mut bad_iv_hm = HmacSha256::new_from_slice(&block_key(u64::MAX)).unwrap();
+    bad_iv_hm.update(&bad_iv_hdr);
+    let bad_iv_mac: [u8; 32] = bad_iv_hm.finalize().into_bytes().into();
+    let mut bad_iv_db = bad_iv_hdr;
+    bad_iv_db.extend_from_slice(&bad_iv_sha);
+    bad_iv_db.extend_from_slice(&bad_iv_mac);
+    // Terminator block 0 (empty ciphertext)
+    let mut m0 = HmacSha256::new_from_slice(&block_key(0)).unwrap();
+    m0.update(&0u64.to_le_bytes());
+    m0.update(&0u32.to_le_bytes());
+    bad_iv_db.extend_from_slice(&m0.finalize().into_bytes());
+    bad_iv_db.extend_from_slice(&0u32.to_le_bytes());
+    assert!(preview_kdbx_import(&bad_iv_db, &pw, None).is_err());
+
+    // 4) Malformed KDBX 4 inner header: truncated inner header and empty binary entry (0 bytes).
+    for bad_inner in [
+        vec![1u8, 4, 0],                      // truncated inner header
+        vec![3u8, 0, 0, 0, 0, 0, 0, 0, 0, 0], // empty binary attachment header
+    ] {
+        let mut ct_bad = bad_inner;
+        ChaCha20::new((&master_key).into(), (&iv).into()).apply_keystream(&mut ct_bad);
+        let mut db = header.clone();
+        db.extend_from_slice(&header_sha);
+        db.extend_from_slice(&header_hmac);
+        for (idx, chunk) in [(0u64, ct_bad.as_slice()), (1u64, &[][..])] {
+            let len_u32 = chunk.len() as u32;
+            let mut m = HmacSha256::new_from_slice(&block_key(idx)).unwrap();
+            m.update(&idx.to_le_bytes());
+            m.update(&len_u32.to_le_bytes());
+            m.update(chunk);
+            db.extend_from_slice(&m.finalize().into_bytes());
+            db.extend_from_slice(&len_u32.to_le_bytes());
+            db.extend_from_slice(chunk);
+        }
+        assert!(preview_kdbx_import(&db, &pw, None).is_err());
+    }
+}
+
+#[test]
+fn kdbx_gzip_header_flags_and_corruption_cases() {
+    let pw = random_test_secret("kdbx-gzip");
+    let xml = b"<KeePassFile><Root><Group><Name>Root</Name><Entry>\
+                <String><Key>Title</Key><Value>GzipFlags</Value></String>\
+                </Entry></Group></Root></KeePassFile>";
+    let base_fields = vec![
+        (2, CIPHER_AES256_CBC.to_vec()),
+        (3, 1u32.to_le_bytes().to_vec()), // compressed
+        (4, vec![0x11u8; 32]),
+        (5, vec![0x22u8; 32]),
+        (6, 2u64.to_le_bytes().to_vec()),
+        (7, vec![0x33u8; 16]),
+        (8, vec![0x44u8; 32]),
+        (9, vec![0x55u8; 32]),
+        (10, 0u32.to_le_bytes().to_vec()),
+    ];
+
+    // Valid RFC 1952 Gzip with FEXTRA (0x04) + FNAME (0x08) + FCOMMENT (0x10) + FHCRC (0x02).
+    let deflated = miniz_oxide::deflate::compress_to_vec(xml, 6);
+    let mut gz = vec![0x1F, 0x8B, 0x08, 0x1E, 0, 0, 0, 0, 0x00, 0xFF];
+    gz.extend_from_slice(&2u16.to_le_bytes()); // FEXTRA xlen = 2
+    gz.extend_from_slice(b"EX");
+    gz.extend_from_slice(b"db.xml\0"); // FNAME
+    gz.extend_from_slice(b"comment\0"); // FCOMMENT
+    let hcrc = (crc32_test(&gz) & 0xFFFF) as u16;
+    gz.extend_from_slice(&hcrc.to_le_bytes()); // FHCRC
+    gz.extend_from_slice(&deflated);
+    gz.extend_from_slice(&crc32_test(xml).to_le_bytes());
+    gz.extend_from_slice(&(xml.len() as u32).to_le_bytes());
+
+    let ok_db = build_custom_kdbx3(&pw, &base_fields, None, &gz);
+    let preview = preview_kdbx_import(&ok_db, &pw, None).unwrap();
+    assert_eq!(preview.items()[0].title, "GzipFlags");
+
+    // Malformed gzip payloads exercising every header/trailer/checksum rejection branch.
+    let mut bad_hcrc = gz.clone();
+    bad_hcrc[10 + 4 + 7 + 8] ^= 0x01;
+    let mut bad_crc = gzip_compress(xml);
+    let len = bad_crc.len();
+    bad_crc[len - 8] ^= 0x01;
+    let mut bad_isize = gzip_compress(xml);
+    let len2 = bad_isize.len();
+    bad_isize[len2 - 1] ^= 0x01;
+    let mut bad_deflate = gzip_compress(xml);
+    bad_deflate[10] ^= 0xFF;
+
+    let bad_gzips: Vec<Vec<u8>> = vec![
+        vec![0x00; 20], // bad magic
+        vec![
+            0x1F, 0x8B, 0x08, 0xE0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        ], // reserved flg
+        vec![
+            0x1F, 0x8B, 0x08, 0x04, 0, 0, 0, 0, 0, 0, 0xFF, 0x00, 0, 0, 0, 0, 0, 0,
+        ], // trunc FEXTRA
+        vec![
+            0x1F, 0x8B, 0x08, 0x08, 0, 0, 0, 0, 0, 0, b'a', b'b', b'c', b'd', b'e', b'f', b'g',
+            b'h',
+        ], // trunc FNAME
+        vec![
+            0x1F, 0x8B, 0x08, 0x10, 0, 0, 0, 0, 0, 0, b'a', b'b', b'c', b'd', b'e', b'f', b'g',
+            b'h',
+        ], // trunc FCOMMENT
+        bad_hcrc,
+        vec![
+            0x1F, 0x8B, 0x08, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        ], // bad/trunc FHCRC
+        bad_deflate,
+        bad_crc,
+        bad_isize,
+    ];
+    for payload in bad_gzips {
+        let db = build_custom_kdbx3(&pw, &base_fields, None, &payload);
+        assert!(preview_kdbx_import(&db, &pw, None).is_err());
+    }
+}
+
+#[test]
+fn kdbx_xml_inline_binaries_totp_formats_and_entry_fallbacks() {
+    let pw = random_test_secret("kdbx-xml-edge");
+    let stream_key = [0x66u8; 32];
+    let inline_b64 = Base64::encode_string(b"inline-attachment-data");
+    let pool_b64 = Base64::encode_string(b"uncompressed-pool-data");
+
+    // Generate 17 inline binaries on one entry to exercise both normal inline decode and >16 cap.
+    let mut inline_xml = String::new();
+    for i in 0..17 {
+        inline_xml.push_str(&format!(
+            "<Binary><Key>inline-{i}.txt</Key><Value>{inline_b64}</Value></Binary>"
+        ));
+    }
+
+    let xml = format!(
+        "<KeePassFile>\
+           <Meta><Binaries>\
+             <Binary ID=\"0\" Compressed=\"False\">{pool_b64}</Binary>\
+             <Binary ID=\"\" Compressed=\"False\">{pool_b64}</Binary>\
+           </Binaries></Meta>\
+           <Root><Group><Name>Root</Name>\
+             <Entry>\
+               <String><Key>Title</Key><Value>InlineAndPool</Value></String>\
+               <String><Key>Password</Key><Value Protected=\"True\"></Value></String>\
+               <String><Key>TimeOtp-Secret-Base32</Key><Value>JBSWY3DPEHPK3PXP</Value></String>\
+               <String><Key>TimeOtp-Period</Key><Value>60</Value></String>\
+               <String><Key>TimeOtp-Length</Key><Value>8</Value></String>\
+               <String><Key>TimeOtp-Algorithm</Key><Value>HMAC-SHA-256</Value></String>\
+               <String><Key>KP2A_URL</Key><Value>https://promoted.example.com</Value></String>\
+               <String><Key>Additional URL</Key><Value>https://extra.example.com</Value></String>\
+               <Binary><Key>pool.bin</Key><Value Ref=\"0\"/></Binary>\
+               {inline_xml}\
+             </Entry>\
+             <Entry>\
+               <String><Key>Title</Key><Value>KeeOtpCustom</Value></String>\
+               <String><Key>TOTP Seed</Key><Value>JBSWY3DPEHPK3PXP</Value></String>\
+               <String><Key>TOTP Settings</Key><Value>60;8</Value></String>\
+             </Entry>\
+             <Entry>\
+               <String><Key>Title</Key><Value>BadTotpAndEmptySeeds</Value></String>\
+               <String><Key>otp</Key><Value>otpauth://totp/Broken?secret=!!!NOTBASE32!!!</Value></String>\
+             </Entry>\
+             <Entry>\
+               <String><Key>Title</Key><Value>EmptyTimeOtp</Value></String>\
+               <String><Key>TimeOtp-Secret-Base32</Key><Value>   </Value></String>\
+             </Entry>\
+             <Entry>\
+               <String><Key>Title</Key><Value>EmptySeed</Value></String>\
+               <String><Key>TOTP Seed</Key><Value>---</Value></String>\
+             </Entry>\
+             <Entry></Entry>\
+             <Entry><String><Key>URL</Key><Value>https://url-title.example</Value></String></Entry>\
+             <Entry><String><Key>UserName</Key><Value>user-as-title</Value></String></Entry>\
+             <Entry><String><Key>Notes</Key><Value>note-only-untitled</Value></String></Entry>\
+             <Entry>\
+               <IconID>43</IconID>\
+               <String><Key>Custom: Title</Key><Value>Prof.</Value></String>\
+             </Entry>\
+           </Group></Root>\
+         </KeePassFile>"
+    );
+
+    let db = build_kdbx4_sample(
+        &pw,
+        None,
+        Algorithm::Argon2id,
+        true,
+        true,
+        64 * 1024,
+        1,
+        1,
+        &[],
+        &xml,
+        &stream_key,
+    );
+    let preview = preview_kdbx_import(&db, &pw, None).unwrap();
+
+    // 9 non-empty entries (the empty entry was skipped with a warning).
+    assert_eq!(preview.valid_count(), 9);
+    assert!(preview
+        .warnings()
+        .iter()
+        .any(|w| w.message.contains("empty entry skipped")));
+    assert!(preview
+        .warnings()
+        .iter()
+        .any(|w| w.message.contains("unsupported or invalid TOTP")));
+    assert!(preview
+        .warnings()
+        .iter()
+        .any(|w| w.message.contains("extra attachments skipped")));
+
+    // Entry 0: promoted KP2A_URL, extra Additional URL, SHA-256 8-digit 60s TimeOtp, 16 attachments cap.
+    let e0 = &preview.items()[0];
+    assert_eq!(e0.url, "https://promoted.example.com");
+    assert_eq!(e0.extra_urls, vec!["https://extra.example.com"]);
+    let e0_totp = e0.totp_secret.as_deref().unwrap();
+    assert!(
+        e0_totp.contains("algorithm=SHA256")
+            && e0_totp.contains("digits=8")
+            && e0_totp.contains("period=60")
+    );
+    assert_eq!(preview.attachment_count(), 16);
+    assert_eq!(
+        preview.attachments[0].data.as_slice(),
+        b"uncompressed-pool-data"
+    );
+    assert_eq!(
+        preview.attachments[1].data.as_slice(),
+        b"inline-attachment-data"
+    );
+
+    // Entry 1: KeeOtp TOTP Seed + TOTP Settings (60;8).
+    let e1_totp = preview.items()[1].totp_secret.as_deref().unwrap();
+    assert!(e1_totp.contains("digits=8") && e1_totp.contains("period=60"));
+
+    // Untitled fallbacks: URL -> UserName -> "Untitled entry N", and Identity with Custom: Title only.
+    assert_eq!(preview.items()[5].title, "https://url-title.example");
+    assert_eq!(preview.items()[6].title, "user-as-title");
+    assert!(preview.items()[7].title.starts_with("Untitled entry "));
+    assert_eq!(preview.items()[8].kind, ItemKind::Identity);
+    assert_eq!(
+        preview.items()[8]
+            .custom_fields
+            .get(identity::TITLE)
+            .map(String::as_str),
+        Some("Prof.")
+    );
+
+    // Non-UTF-8 decrypted protected value fails closed.
+    let hashed: [u8; 64] = Sha512::digest(stream_key).into();
+    let ckey: [u8; 32] = hashed[..32].try_into().unwrap();
+    let cnonce: [u8; 12] = hashed[32..44].try_into().unwrap();
+    let mut invalid_utf8 = vec![0xFFu8, 0xFEu8, 0xFDu8];
+    ChaCha20::new((&ckey).into(), (&cnonce).into()).apply_keystream(&mut invalid_utf8);
+    let bad_utf8_xml = format!(
+        "<KeePassFile><Root><Group><Name>Root</Name><Entry>\
+         <String><Key>Title</Key><Value>BadUtf8</Value></String>\
+         <String><Key>Password</Key><Value Protected=\"True\">{}</Value></String>\
+         </Entry></Group></Root></KeePassFile>",
+        Base64::encode_string(&invalid_utf8)
+    );
+    let bad_utf8_db = build_kdbx4_sample(
+        &pw,
+        None,
+        Algorithm::Argon2id,
+        true,
+        false,
+        64 * 1024,
+        1,
+        1,
+        &[],
+        &bad_utf8_xml,
+        &stream_key,
+    );
+    assert!(preview_kdbx_import(&bad_utf8_db, &pw, None).is_err());
+}
+
+#[test]
+fn kdbx4_export_validation_and_edge_cases() {
+    // Verify production KdbxExportOptions::default() bounds.
+    let defaults = KdbxExportOptions::default();
+    assert_eq!(defaults.cipher, KdbxCipher::ChaCha20);
+    assert_eq!(defaults.argon2_memory_bytes, 64 * 1024 * 1024);
+    assert_eq!(defaults.argon2_iterations, 3);
+    assert_eq!(defaults.argon2_parallelism, 2);
+    assert_eq!(defaults.database_name, "Open Secret Manager");
+
+    let pw = random_test_secret("export-edge");
+    let mut item1 = Item::new("O'Reilly's Portal");
+    item1.id = "non-uuid-id".into();
+    item1.password = random_test_secret("pw");
+    item1.totp_secret = Some(
+        "otpauth://totp/Portal:me?secret=JBSWY3DPEHPK3PXP&algorithm=SHA256&digits=6&period=30"
+            .into(),
+    );
+    item1
+        .custom_fields
+        .insert("EmptySecret".into(), String::new());
+
+    let mut item2 = Item::new("TitleOnlyTotp");
+    item2.password = random_test_secret("pw2");
+    item2.totp_secret = Some("JBSWY3DPEHPK3PXP".into());
+
+    let mut item3 = Item::new("");
+    item3.password = random_test_secret("pw3");
+    item3.totp_secret = Some("not-a-valid-totp-pass-through".into());
+
+    let items = vec![item1, item2, item3];
+
+    // Parameter validation failures.
+    let base_opts = fast_export_options(KdbxCipher::ChaCha20);
+    assert!(export_kdbx(&items, &[], &pw, Some(b""), &base_opts).is_err());
+    let over_kf = vec![0x55u8; 1024 * 1024 + 1];
+    assert!(export_kdbx(&items, &[], &pw, Some(&over_kf), &base_opts).is_err());
+
+    let mut bad_mem = base_opts.clone();
+    bad_mem.argon2_memory_bytes = 1024;
+    assert!(export_kdbx(&items, &[], &pw, None, &bad_mem).is_err());
+
+    let mut bad_iter = base_opts.clone();
+    bad_iter.argon2_iterations = 0;
+    assert!(export_kdbx(&items, &[], &pw, None, &bad_iter).is_err());
+
+    let mut bad_par = base_opts.clone();
+    bad_par.argon2_parallelism = 0;
+    assert!(export_kdbx(&items, &[], &pw, None, &bad_par).is_err());
+
+    // Empty database_name defaults cleanly; out-of-range item_index & >16 attachments skipped.
+    let mut opts = base_opts;
+    opts.database_name = "   ".into();
+    let mut attachments = vec![KdbxExportAttachment {
+        item_index: 99, // out of range -> skipped
+        filename: "orphan.bin".into(),
+        data: zeroize::Zeroizing::new(b"x".to_vec()),
+    }];
+    for i in 0..17 {
+        attachments.push(KdbxExportAttachment {
+            item_index: 0,
+            filename: format!("f-{i}.txt"),
+            data: zeroize::Zeroizing::new(b"ok".to_vec()),
+        });
+    }
+    let (bytes, summary) = export_kdbx(&items, &attachments, &pw, None, &opts).unwrap();
+    assert_eq!(summary.items, 3);
+    assert_eq!(summary.attachments, 16);
+    assert_eq!(summary.skipped_attachments, 2); // 1 out-of-range + 1 over-16
+
+    let rt = preview_kdbx_import(&bytes, &pw, None).unwrap();
+    assert_eq!(rt.items()[0].title, "O'Reilly's Portal");
+    assert_eq!(rt.attachment_count(), 16);
+}
+
 /// Regenerates the deterministic KDBX fixtures on disk when run explicitly with
 /// `cargo test -p osm-vault-core write_kdbx_fixtures -- --ignored`.
 #[test]
