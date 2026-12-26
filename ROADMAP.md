@@ -75,9 +75,8 @@ surface. The project explicitly does **not** intend to:
    with shared backup reminders, in-app conflict resolution, opt-in HIBP
    k-Anonymity check, and SSH public key display).
 5. **Package distribution completion:** Complete `microsoft/winget-pkgs`
-   initial publication (`#493509`, currently open on `0.8.0`, CLA passed,
-   awaiting moderator merge; `0.9.0` manifests are generated in
-   `packaging/winget/`);
+   initial publication (`#493509`, updated in-place to `0.9.0`, CLA passed,
+   Azure validation pipeline running / awaiting moderator merge);
    reopen F-Droid inclusion (`fdroid/fdroiddata!57672`, build/APK checks
    passed, paused for F-Droid's 3-month active development rule) after
    `2026-12-30` with `0.9.0+`; and expand Linux packaging alongside the shipped
