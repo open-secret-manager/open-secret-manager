@@ -69,22 +69,24 @@ surface. The project explicitly does **not** intend to:
    Windows desktop, live Touch ID on a packaged macOS `.app`, physical Linux
    desktop session locking/clipboard hints (Wayland + X11), external RFC 10024
    `X25519MLKEM768` TLS interop, and live Safari/app WebAuthn passkeys on a
-   physical iPhone (iOS codebase is at `0.8.2` feature parity with Android
-   `0.8.2`, including multi-vault workspaces, encrypted attachments, encrypted
-   `.osmbackup` export and offline verification, opt-in HIBP k-Anonymity check,
-   SSH public key display, and opt-in 2-of-2 verified update checks).
+   physical iPhone (iOS codebase is at `0.9.0` feature parity with Android
+   `0.9.0`, including multi-vault workspaces, local keyfile 2FA, multi-URL
+   items, encrypted attachments, encrypted `.osmbackup` export/verification
+   with shared backup reminders, in-app conflict resolution, opt-in HIBP
+   k-Anonymity check, and SSH public key display).
 5. **Package distribution completion:** Complete `microsoft/winget-pkgs`
-   initial publication (`#493509`, updated in-place to `0.8.0`, CLA passed,
-   Azure validation pipeline running / awaiting moderator merge);
+   initial publication (`#493509`, currently open on `0.8.0`, CLA passed,
+   awaiting moderator merge; `0.9.0` manifests are generated in
+   `packaging/winget/`);
    reopen F-Droid inclusion (`fdroid/fdroiddata!57672`, build/APK checks
    passed, paused for F-Droid's 3-month active development rule) after
-   `2026-12-30` with `0.8.2+`; and expand Linux packaging alongside the shipped
+   `2026-12-30` with `0.9.0+`; and expand Linux packaging alongside the shipped
    `.deb`, `.AppImage`, and minimal-permission Flatpak manifest/AppStream
    package (#54) with community AUR & NixOS templates (#60).
    Package-manager-aware Desktop update handoff (Homebrew Cask, Flatpak,
-   `.deb`/`.AppImage`, and WinGet; #87), Homebrew Cask (`0.8.0`), signed
-   `osm-cli` (`cli-v0.1.0`) and its Homebrew Formula (`tksuns12/tap/osm-cli`,
-   #91/#131), and Browser Extension (`0.3.3` live on both Firefox Add-ons and
+   `.deb`/`.AppImage`, and WinGet; #87), Homebrew Cask (`0.9.0`), signed
+   `osm-cli` (`cli-v0.2.0`) and its Homebrew Formula (`tksuns12/tap/osm-cli`,
+   #91/#131), and Browser Extension (`0.3.4` live on both Firefox Add-ons and
    Chrome Web Store) are implemented / live.
 6. **UI/UX design system overhaul (#80):** Rework visual hierarchy, typography,
    spacing, iconography, and sidebar layout across Desktop, Mobile (Android &
