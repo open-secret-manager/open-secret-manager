@@ -124,6 +124,7 @@ fn conflict_diff_reports_metadata_diffs_and_boolean_secret_flags_without_exposin
 #[test]
 fn conflict_diff_redacts_card_and_identity_secrets_while_detecting_changes() {
     let mut card_a = Item::new("Travel Card");
+    card_a.id = "card-conflict-item".into();
     card_a.kind = ItemKind::Card;
     card_a
         .custom_fields
@@ -179,6 +180,7 @@ fn conflict_diff_redacts_card_and_identity_secrets_while_detecting_changes() {
     assert!(!card_json.contains("992"));
 
     let mut id_a = Item::new("Passport");
+    id_a.id = "identity-conflict-item".into();
     id_a.kind = ItemKind::Identity;
     id_a.custom_fields
         .insert(identity::FIRST_NAME.into(), "Ada".into());
