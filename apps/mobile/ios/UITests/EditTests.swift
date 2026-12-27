@@ -467,4 +467,109 @@ final class EditTests: UITestCase {
         for _ in 0..<6 where !stillMasked.exists { scrollUp() }
         XCTAssert(stillMasked.waitForLabel("••••••••", timeout: 10))
     }
+
+    func testExtraUrlsCanBeAddedDisplayedAndRemoved() {
+        let app = unlocked()
+        app.buttons["new-item"].waitAndTap()
+        XCTAssert(field("edit-title", in: app).waitForExistence(timeout: 15))
+        type("Multi Site", into: "edit-title", in: app)
+        type("owner@multi.example", into: "edit-username", in: app)
+        type("https://primary.example.test", into: "edit-url", in: app)
+
+        app.buttons["add-extra-url"].waitAndTap()
+        type("https://portal.example.test", into: "edit-extra-url-0", in: app)
+        app.buttons["add-extra-url"].waitAndTap()
+        type("https://auth.example.test", into: "edit-extra-url-1", in: app)
+        app.buttons["save"].waitAndTap()
+
+        let extra = app.staticTexts["detail-extra-urls"]
+        for _ in 0..<4 where !extra.exists { app.swipeUp() }
+        XCTAssert(extra.waitForExistence(timeout: 15))
+        XCTAssertTrue(extra.label.contains("https://portal.example.test"), extra.label)
+        XCTAssertTrue(extra.label.contains("https://auth.example.test"), extra.label)
+
+        // Remove the first additional URL and confirm the remaining one persists.
+        let edit = app.buttons["edit"]
+        for _ in 0..<4 where !(edit.exists && edit.isHittable) { app.swipeDown() }
+        edit.waitAndTap()
+        let removeFirst = app.buttons["remove-extra-url-0"]
+        for _ in 0..<4 where !(removeFirst.exists && removeFirst.isHittable) { app.swipeUp() }
+        removeFirst.waitAndTap()
+        app.buttons["save"].waitAndTap()
+
+        let updated = app.staticTexts["detail-extra-urls"]
+        for _ in 0..<4 where !updated.exists { app.swipeUp() }
+        XCTAssert(updated.waitForLabel("https://auth.example.test", timeout: 15))
+    }
+
+    func testAnItemInConflictCanBeReviewedAndResolvedInApp() {
+        let app = unlocked()
+        app.buttons["item:Shared, as this device has it"].waitAndTap(timeout: 20)
+        XCTAssertFalse(app.buttons["edit"].exists)
+        XCTAssertFalse(app.buttons["delete"].exists)
+
+        let review = app.buttons["review-conflict"]
+        XCTAssert(review.waitForExistence(timeout: 15))
+        review.tap()
+
+        XCTAssert(app.descendants(matching: .any)["conflict-version-0"].firstMatch.waitForExistence(timeout: 15))
+        XCTAssert(app.descendants(matching: .any)["conflict-version-1"].firstMatch.waitForExistence(timeout: 10))
+        let differs = app.staticTexts["conflict-differs-0"].exists || app.staticTexts["conflict-differs-1"].exists
+        XCTAssertTrue(differs, "expected non-secret conflict field diff indicator")
+
+        app.buttons["keep-version-0"].waitAndTap()
+        let confirm = app.alerts.buttons["Keep this version"].firstMatch
+        XCTAssert(confirm.waitForExistence(timeout: 10))
+        confirm.tap()
+
+        XCTAssert(app.buttons["edit"].waitForExistence(timeout: 20))
+        XCTAssertFalse(app.buttons["review-conflict"].exists)
+    }
+
+    func testBackupReminderBannerAppearsWhenDueAndOpensBackupScreen() {
+        let app = XCUIApplication()
+        app.launchEnvironment["OSM_TEST_VAULT"] = frozenVault
+        app.launchEnvironment["OSM_TEST_BIOMETRICS"] = "off"
+        app.launchEnvironment["OSM_TEST_BACKUP_DUE"] = fixturePassword
+        app.launch()
+        unlock(in: app)
+        XCTAssert(app.buttons["item:Bank"].waitForExistence(timeout: 30))
+
+        let bannerAction = app.buttons["backup-reminder-action"]
+        XCTAssert(bannerAction.waitForExistence(timeout: 15), "backup reminder banner missing")
+        bannerAction.tap()
+
+        XCTAssert(app.buttons["backup-export-button"].waitForExistence(timeout: 15))
+        XCTAssert(app.buttons["backup-verify-button"].waitForExistence(timeout: 10))
+    }
+
+    func testKeyfileTwoFactorSettingsAndPolicyALockScreen() {
+        // 1) With keyfile 2FA off, Settings -> Local keyfile 2FA shows off state and requires password + file.
+        let app = unlocked()
+        app.buttons["settings"].waitAndTap(timeout: 15)
+        let row = app.buttons["settings-keyfile"]
+        for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp() }
+        row.waitAndTap()
+
+        let status = app.descendants(matching: .any)["keyfile-status"].firstMatch
+        XCTAssert(status.waitForExistence(timeout: 15))
+        XCTAssertTrue(status.label.contains("Local keyfile 2FA is off"), status.label)
+        XCTAssert(app.buttons["generate-keyfile"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["enable-keyfile-submit"].isEnabled)
+
+        // 2) With keyfile 2FA enabled, lock screen enforces Policy A (biometric disabled + file picker required).
+        let lockedApp = XCUIApplication()
+        lockedApp.launchEnvironment["OSM_TEST_VAULT"] = frozenVault
+        lockedApp.launchEnvironment["OSM_TEST_BIOMETRICS"] = "off"
+        lockedApp.launchEnvironment["OSM_TEST_ENABLE_KEYFILE"] = fixturePassword
+        lockedApp.launch()
+
+        XCTAssert(lockedApp.buttons["unlock-keyfile-choose"].waitForExistence(timeout: startTimeout))
+        XCTAssert(lockedApp.staticTexts["keyfile-biometric-blocked"].waitForExistence(timeout: 10))
+        XCTAssertFalse(lockedApp.buttons["unlock-biometric"].exists)
+        let pwField = lockedApp.secureTextFields["password"].firstMatch
+        pwField.waitAndTap()
+        pwField.typeText(fixturePassword)
+        XCTAssertFalse(lockedApp.buttons["unlock"].firstMatch.isEnabled)
+    }
 }

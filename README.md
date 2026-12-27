@@ -355,9 +355,12 @@ A public stable release requires an independent third-party security review.
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for coding standards, DCO sign-off,
-testing requirements, and pull requests, [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
-for community standards, [GOVERNANCE.md](GOVERNANCE.md) for project roles and
-decision-making, [ROADMAP.md](ROADMAP.md) for planned work and non-goals, and
+testing requirements, and pull requests,
+[GitHub Discussions](https://github.com/tksuns12/open-secret-manager/discussions)
+for questions, design feedback, and external security reviews,
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community standards,
+[GOVERNANCE.md](GOVERNANCE.md) for project roles and decision-making,
+[ROADMAP.md](ROADMAP.md) for planned work and non-goals, and
 [SECURITY.md](SECURITY.md) for reporting vulnerabilities privately.
 
 ## Supporting

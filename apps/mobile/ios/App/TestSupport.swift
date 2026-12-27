@@ -63,6 +63,31 @@ enum TestSupport {
                 }
             }
         }
+        if let pw = environment["OSM_TEST_BACKUP_DUE"],
+           let dev = try? Device.open(folder: folder.path, keystore: KeychainKeystore.shared),
+           (try? dev.unlock(password: pw)) != nil {
+            _ = try? dev.backupAge()
+            dev.lock()
+            let recordURL = folder.appendingPathComponent("backups.json")
+            if let data = try? Data(contentsOf: recordURL),
+               var obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+                obj["since"] = UInt64(Date().timeIntervalSince1970) - 2 * 86_400
+                obj["last_backup"] = NSNull()
+                if let updated = try? JSONSerialization.data(withJSONObject: obj) {
+                    try? updated.write(to: recordURL, options: .atomic)
+                }
+            }
+        }
+        if let pw = environment["OSM_TEST_ENABLE_KEYFILE"],
+           let dev = try? Device.open(folder: folder.path, keystore: KeychainKeystore.shared),
+           (try? dev.unlock(password: pw)) != nil {
+            let kfURL = folder.appendingPathComponent("test-ui-2fa.key")
+            try? files.removeItem(at: kfURL)
+            if (try? dev.generateKeyfile(destPath: kfURL.path)) != nil {
+                try? dev.enableKeyfile(currentPassword: pw, keyfilePath: kfURL.path)
+            }
+            dev.lock()
+        }
     }
 
     static func changeWhileEditing(_ id: String) {
