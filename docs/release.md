@@ -38,10 +38,12 @@ requests no `REQUEST_INSTALL_PACKAGES` permission, keeps single-APK
 reproducible parity with F-Droid, and hands installation off to F-Droid,
 Obtainium, or the canonical GitHub release page. Package-manager definitions for
 Homebrew (`packaging/homebrew/open-secret-manager.rb`,
-`packaging/homebrew/osm-cli.rb`) and WinGet
-(`packaging/winget/`, updated with `scripts/update-package-manifests.sh`) let
-owners update through `brew upgrade` or `winget upgrade` without adding an
-in-app self-updater. Vaults written by this release (vault format 7,
+`packaging/homebrew/osm-cli.rb`), WinGet (`packaging/winget/`), Arch Linux AUR
+(`packaging/aur/`, updated alongside Homebrew and WinGet with
+`scripts/update-package-manifests.sh`), and Nix/NixOS (`flake.nix`,
+`packaging/nix/` — including `osm-cli`, `osm-relay`, `osm-native-host`, and the
+hardened `nixosModules.osm-relay` service module) let owners update through
+their distribution's package manager without adding an in-app self-updater. Vaults written by this release (vault format 7,
 backup format 4) are read by every later release; older formats from
 before the release are upgraded when opened.
 

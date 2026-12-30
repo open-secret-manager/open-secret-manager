@@ -1,33 +1,48 @@
 #!/bin/sh
 # SPDX-FileCopyrightText: 2026 Open Secret Manager contributors
 # SPDX-License-Identifier: GPL-3.0-only
-# Updates the Homebrew Cask and generates the WinGet manifests for a desktop
-# release from its version and SHA-256 checksums.
+# Updates the Homebrew Cask, WinGet manifests, and (when Linux checksums are
+# passed) the AUR PKGBUILD/.SRCINFO templates for a desktop release from its
+# version and SHA-256 checksums.
 #
-#   scripts/update-package-manifests.sh <version> <macos-arm64-sha256> <windows-x64-sha256>
+#   scripts/update-package-manifests.sh <version> <macos-arm64-sha256> <windows-x64-sha256> [linux-amd64-deb-sha256 [source-tarball-sha256]]
 set -eu
 cd "$(dirname "$0")/.."
 
-if [ "$#" -ne 3 ]; then
-    echo "usage: $0 <version> <macos-arm64-sha256> <windows-x64-sha256>" >&2
+if [ "$#" -lt 3 ] || [ "$#" -gt 5 ]; then
+    echo "usage: $0 <version> <macos-arm64-sha256> <windows-x64-sha256> [linux-amd64-deb-sha256 [source-tarball-sha256]]" >&2
     exit 2
 fi
 
 version=$1
 macos_sha=$(printf '%s' "$2" | tr '[:upper:]' '[:lower:]')
 win_sha=$(printf '%s' "$3" | tr '[:lower:]' '[:upper:]')
+linux_deb_sha=""
+src_tar_sha=""
+if [ "$#" -ge 4 ] && [ -n "$4" ]; then
+    linux_deb_sha=$(printf '%s' "$4" | tr '[:upper:]' '[:lower:]')
+fi
+if [ "$#" -ge 5 ] && [ -n "$5" ]; then
+    src_tar_sha=$(printf '%s' "$5" | tr '[:upper:]' '[:lower:]')
+fi
+
+validate_sha256_lower() {
+    case "$1" in
+        *[!0-9a-f]*) echo "invalid $2 SHA-256: $1" >&2; exit 2 ;;
+    esac
+    [ "${#1}" -eq 64 ] || { echo "$2 SHA-256 must be 64 hex chars" >&2; exit 2; }
+}
 
 case "$version" in
     *[!0-9.]*|""|.*|*.) echo "invalid version: $version" >&2; exit 2 ;;
 esac
-case "$macos_sha" in
-    *[!0-9a-f]*) echo "invalid macOS SHA-256: $2" >&2; exit 2 ;;
-esac
+validate_sha256_lower "$macos_sha" "macOS"
 case "$win_sha" in
     *[!0-9A-F]*) echo "invalid Windows SHA-256: $3" >&2; exit 2 ;;
 esac
-[ "${#macos_sha}" -eq 64 ] || { echo "macOS SHA-256 must be 64 hex chars" >&2; exit 2; }
 [ "${#win_sha}" -eq 64 ] || { echo "Windows SHA-256 must be 64 hex chars" >&2; exit 2; }
+[ -z "$linux_deb_sha" ] || validate_sha256_lower "$linux_deb_sha" "Linux .deb"
+[ -z "$src_tar_sha" ] || validate_sha256_lower "$src_tar_sha" "source tarball"
 
 cat > packaging/homebrew/open-secret-manager.rb <<EOF
 cask "open-secret-manager" do
@@ -145,4 +160,42 @@ ManifestType: defaultLocale
 ManifestVersion: 1.28.0
 EOF
 
-echo "Updated Homebrew Cask and WinGet manifests for desktop $version."
+if [ -n "$linux_deb_sha" ]; then
+    for f in packaging/aur/open-secret-manager-bin/PKGBUILD packaging/aur/open-secret-manager-bin/.SRCINFO; do
+        [ -f "$f" ] || continue
+        awk -v ver="$version" -v sha="$linux_deb_sha" -v sq="'" '
+            /^pkgver=/ { print "pkgver=" ver; next }
+            /^\tpkgver = / { print "\tpkgver = " ver; next }
+            /^pkgrel=/ { print "pkgrel=1"; next }
+            /^\tpkgrel = / { print "\tpkgrel = 1"; next }
+            /^sha256sums=/ { print "sha256sums=(" sq sha sq ")"; next }
+            /^\tsha256sums = / { print "\tsha256sums = " sha; next }
+            /^\tsource = Open-Secret-Manager-.*-linux-amd64\.deb::/ {
+                print "\tsource = Open-Secret-Manager-" ver "-linux-amd64.deb::https://github.com/tksuns12/open-secret-manager/releases/download/desktop-v" ver "/Open-Secret-Manager-" ver "-linux-amd64.deb"
+                next
+            }
+            { print }
+        ' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+    done
+fi
+
+if [ -n "$src_tar_sha" ]; then
+    for f in packaging/aur/open-secret-manager/PKGBUILD packaging/aur/open-secret-manager/.SRCINFO; do
+        [ -f "$f" ] || continue
+        awk -v ver="$version" -v sha="$src_tar_sha" -v sq="'" '
+            /^pkgver=/ { print "pkgver=" ver; next }
+            /^\tpkgver = / { print "\tpkgver = " ver; next }
+            /^pkgrel=/ { print "pkgrel=1"; next }
+            /^\tpkgrel = / { print "\tpkgrel = 1"; next }
+            /^sha256sums=/ { print "sha256sums=(" sq sha sq ")"; next }
+            /^\tsha256sums = / { print "\tsha256sums = " sha; next }
+            /^\tsource = open-secret-manager-.*\.tar\.gz::/ {
+                print "\tsource = open-secret-manager-" ver ".tar.gz::https://github.com/tksuns12/open-secret-manager/archive/refs/tags/desktop-v" ver ".tar.gz"
+                next
+            }
+            { print }
+        ' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+    done
+fi
+
+echo "Updated package manifests for desktop $version."
