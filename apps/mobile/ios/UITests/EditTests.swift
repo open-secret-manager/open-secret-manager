@@ -551,7 +551,7 @@ final class EditTests: UITestCase {
         for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp() }
         row.waitAndTap()
 
-        let status = app.descendants(matching: .any)["keyfile-status"].firstMatch
+        let status = app.staticTexts["keyfile-status"].firstMatch
         XCTAssert(status.waitForExistence(timeout: 15))
         XCTAssertTrue(status.label.contains("Local keyfile 2FA is off"), status.label)
         XCTAssert(app.buttons["generate-keyfile"].waitForExistence(timeout: 10))

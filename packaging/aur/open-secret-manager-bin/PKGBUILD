@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 Open Secret Manager contributors
+# SPDX-License-Identifier: GPL-3.0-only
+# Maintainer: Open Secret Manager contributors <https://github.com/tksuns12/open-secret-manager/issues>
+pkgname=open-secret-manager-bin
+pkgver=0.9.0
+pkgrel=1
+pkgdesc='Owner-controlled, peer-to-peer password, passkey, and SSH key manager with no server'
+arch=('x86_64')
+url='https://github.com/tksuns12/open-secret-manager'
+license=('GPL-3.0-only')
+depends=(
+  'cairo'
+  'dbus'
+  'gdk-pixbuf2'
+  'glib2'
+  'glibc'
+  'gstreamer'
+  'gtk3'
+  'hicolor-icon-theme'
+  'libayatana-appindicator'
+  'libsoup3'
+  'webkit2gtk-4.1'
+)
+optdepends=(
+  'gnome-keyring: Secret Service keystore integration for peer keys and rollback checkpoints'
+  'xdg-desktop-portal: native file chooser dialogs'
+)
+provides=('open-secret-manager')
+conflicts=('open-secret-manager')
+options=('!strip' '!debug')
+source=("Open-Secret-Manager-${pkgver}-linux-amd64.deb::${url}/releases/download/desktop-v${pkgver}/Open-Secret-Manager-${pkgver}-linux-amd64.deb")
+sha256sums=('a62e1e1f1073f73470c2144ec20dcd8f8a32fa851d377df18df0ef2208381400')
+
+package() {
+  bsdtar -xf "${srcdir}/data.tar.gz" -C "${pkgdir}/"
+  chmod 755 "${pkgdir}/usr/bin/open-secret-manager" "${pkgdir}/usr/bin/osm-native-host"
+}

@@ -502,13 +502,13 @@ private struct Items: View {
                         Text(backupReminderSummary(age))
                             .font(.subheadline)
                             .foregroundStyle(.primary)
+                            .accessibilityIdentifier("backup-reminder")
                         Spacer(minLength: 0)
                         Button(L("Back up & verify"), action: model.openBackupFromBanner)
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(OSM.accent)
                             .accessibilityIdentifier("backup-reminder-action")
                     }
-                    .accessibilityIdentifier("backup-reminder")
                 }
                 .listRowBackground(OSM.card)
             }
@@ -1417,6 +1417,7 @@ private struct ConflictReviewScreen: View {
                             HStack(spacing: 8) {
                                 Text(version.thisDevice ? L("This phone") : L("Device %@", version.device))
                                     .font(.headline)
+                                    .accessibilityIdentifier("conflict-version-\(index)")
                                 Spacer(minLength: 0)
                                 Text(version.savedAt.map(savedTime) ?? L("Time not recorded"))
                                     .font(.caption)
@@ -1525,7 +1526,6 @@ private struct ConflictReviewScreen: View {
                             .accessibilityIdentifier("keep-version-\(index)")
                         }
                         .padding(.vertical, 4)
-                        .accessibilityIdentifier("conflict-version-\(index)")
                     }
                 }
             }

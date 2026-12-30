@@ -75,13 +75,15 @@ surface. The project explicitly does **not** intend to:
    with shared backup reminders, in-app conflict resolution, opt-in HIBP
    k-Anonymity check, and SSH public key display).
 5. **Package distribution completion:** Complete `microsoft/winget-pkgs`
-   initial publication (`#493509`, updated in-place to `0.9.0`, CLA passed,
-   Azure validation pipeline running / awaiting moderator merge);
-   reopen F-Droid inclusion (`fdroid/fdroiddata!57672`, build/APK checks
-   passed, paused for F-Droid's 3-month active development rule) after
-   `2026-12-30` with `0.9.0+`; and expand Linux packaging alongside the shipped
-   `.deb`, `.AppImage`, and minimal-permission Flatpak manifest/AppStream
-   package (#54) with community AUR & NixOS templates (#60).
+   initial publication (`#493509`, updated in-place to `0.9.0`, 10/10 Azure
+   validation checks + CLA passed, awaiting moderator merge);
+   reopen F-Droid inclusion (`fdroid/fdroiddata!57672`, fork CI pipeline
+   `#3262112642` passed 13/13 jobs on `android-v0.9.0`, ready to reopen after
+   `2026-12-30` for F-Droid's 3-month rule). Linux packaging templates now
+   include `.deb`, `.AppImage`, minimal-permission Flatpak (#54), community
+   Arch Linux AUR `PKGBUILD`/`.SRCINFO` templates (`packaging/aur/`), and a
+   Nix/NixOS flake (`flake.nix`, `packaging/nix/` — `osm-cli`, `osm-relay`,
+   `osm-native-host`, and hardened `nixosModules.osm-relay`, #60).
    Package-manager-aware Desktop update handoff (Homebrew Cask, Flatpak,
    `.deb`/`.AppImage`, and WinGet; #87), Homebrew Cask (`0.9.0`), signed
    `osm-cli` (`cli-v0.2.0`) and its Homebrew Formula (`tksuns12/tap/osm-cli`,
