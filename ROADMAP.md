@@ -74,21 +74,23 @@ surface. The project explicitly does **not** intend to:
    items, encrypted attachments, encrypted `.osmbackup` export/verification
    with shared backup reminders, in-app conflict resolution, opt-in HIBP
    k-Anonymity check, and SSH public key display).
-5. **Package distribution completion:** Complete `microsoft/winget-pkgs`
-   initial publication (`#493509`, updated in-place to `0.9.0`, 10/10 Azure
-   validation checks + CLA passed, awaiting moderator merge);
+5. **Package distribution completion:** Official `microsoft/winget-pkgs`
+   publication is **live** (`#493509` merged for `0.9.0`;
+   `winget install tksuns12.OpenSecretManager`);
    reopen F-Droid inclusion (`fdroid/fdroiddata!57672`, fork CI pipeline
-   `#3262112642` passed 13/13 jobs on `android-v0.9.0`, ready to reopen after
-   `2026-12-30` for F-Droid's 3-month rule). Linux packaging templates now
-   include `.deb`, `.AppImage`, minimal-permission Flatpak (#54), community
-   Arch Linux AUR `PKGBUILD`/`.SRCINFO` templates (`packaging/aur/`), and a
-   Nix/NixOS flake (`flake.nix`, `packaging/nix/` — `osm-cli`, `osm-relay`,
-   `osm-native-host`, and hardened `nixosModules.osm-relay`, #60).
+   `#3262112642` passed 13/13 jobs on `android-v0.9.0`, updating repo/release
+   URLs after the `open-secret-manager` GitHub organization transfer). Linux
+   packaging templates now include `.deb`, `.AppImage`, minimal-permission
+   Flatpak (#54), community Arch Linux AUR `PKGBUILD`/`.SRCINFO` templates
+   (`packaging/aur/`), and a Nix/NixOS flake (`flake.nix`, `packaging/nix/` —
+   `osm-cli`, `osm-relay`, `osm-native-host`, and hardened
+   `nixosModules.osm-relay`, #60).
    Package-manager-aware Desktop update handoff (Homebrew Cask, Flatpak,
    `.deb`/`.AppImage`, and WinGet; #87), Homebrew Cask (`0.9.0`), signed
-   `osm-cli` (`cli-v0.2.0`) and its Homebrew Formula (`tksuns12/tap/osm-cli`,
-   #91/#131), and Browser Extension (`0.3.4` live on both Firefox Add-ons and
-   Chrome Web Store) are implemented / live.
+   `osm-cli` (`cli-v0.2.0`) and its Homebrew Formula
+   (`open-secret-manager/tap/osm-cli`, #91/#131), and Browser Extension
+   (`0.3.4` live on both Firefox Add-ons and Chrome Web Store) are implemented
+   / live.
 6. **UI/UX design system overhaul (#80):** Rework visual hierarchy, typography,
    spacing, iconography, and sidebar layout across Desktop, Mobile (Android &
    iOS), and Browser Extension (#80; Draft PR #88 is currently paused / on hold

@@ -287,7 +287,7 @@ async function installControlledBridge(page) {
             current: "0.7.0",
             latest: "0.8.0",
             available: true,
-            releaseUrl: "https://github.com/tksuns12/open-secret-manager/releases/tag/desktop-v0.8.0",
+            releaseUrl: "https://github.com/open-secret-manager/open-secret-manager/releases/tag/desktop-v0.8.0",
             publishedAt: "2026-12-20",
             verified2of2: true,
             artifactName: "Open-Secret-Manager-0.8.0-macos-arm64.dmg",

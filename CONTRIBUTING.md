@@ -13,14 +13,14 @@ explicit non-goals, see [ROADMAP.md](ROADMAP.md).
 - **Security vulnerabilities:** do **not** open a public issue. Use GitHub's
   private vulnerability reporting form as described in [SECURITY.md](SECURITY.md).
 - **Bugs and enhancements:** open an issue on
-  [GitHub Issues](https://github.com/tksuns12/open-secret-manager/issues)
+  [GitHub Issues](https://github.com/open-secret-manager/open-secret-manager/issues)
   with reproduction steps, platform/version details, and expected vs. actual
   behavior.
 - **Finding small tasks:** issues suited for new or casual contributors are
-  labeled [`good first issue`](https://github.com/tksuns12/open-secret-manager/issues?q=is%3Aopen+label%3A%22good+first+issue%22)
+  labeled [`good first issue`](https://github.com/open-secret-manager/open-secret-manager/issues?q=is%3Aopen+label%3A%22good+first+issue%22)
   or `ready-for-human` (see [`docs/agents/triage-labels.md`](docs/agents/triage-labels.md)).
 - **Questions, design ideas & external reviews:** start a thread in
-  [GitHub Discussions](https://github.com/tksuns12/open-secret-manager/discussions)
+  [GitHub Discussions](https://github.com/open-secret-manager/open-secret-manager/discussions)
   (for security reviews, see [docs/review-packet.md](docs/review-packet.md)).
 
 ## Coding standards

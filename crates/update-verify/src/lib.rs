@@ -388,10 +388,14 @@ mod tests {
     }
 
     fn test_policy() -> TrustPolicy {
-        TrustPolicy::with_manifest_pubkeys(vec![
+        // Historical frozen desktop-v0.4.0 Sigstore fixtures were signed before
+        // the repository moved to the `open-secret-manager` GitHub organization.
+        let mut policy = TrustPolicy::with_manifest_pubkeys(vec![
             primary_key().public_key(),
             cold_backup_key().public_key(),
-        ])
+        ]);
+        policy.repo_owner = "tksuns12".to_owned();
+        policy
     }
 
     fn desktop_v040_manifest() -> ReleaseManifest {
@@ -436,6 +440,7 @@ mod tests {
     #[test]
     fn production_policy_pins_valid_primary_and_cold_backup_hybrid_keys() {
         let policy = TrustPolicy::production();
+        assert_eq!(policy.repo_owner, "open-secret-manager");
         assert_eq!(policy.manifest_pubkeys.len(), 2);
 
         let primary = &policy.manifest_pubkeys[0];

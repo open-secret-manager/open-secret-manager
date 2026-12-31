@@ -34,7 +34,7 @@ shasum -a 256 -c SHA256SUMS --ignore-missing
 # 2. Verify GitHub Actions Sigstore SLSA provenance bundle offline
 gh attestation verify osm-cli-<version>-macos-arm64.tar.gz \
   --bundle osm-cli-<version>-macos-arm64.tar.gz.sigstore.json \
-  --owner tksuns12
+  --owner open-secret-manager
 
 # 3. Verify 2-of-2 (offline hybrid Ed25519 + ML-DSA-65 manifest + Sigstore)
 cargo run --locked -p osm-update-verify --features cli --bin osm-release-sign -- \
@@ -45,11 +45,11 @@ cargo run --locked -p osm-update-verify --features cli --bin osm-release-sign --
 
 The Homebrew Formula lives in
 [`packaging/homebrew/osm-cli.rb`](../packaging/homebrew/osm-cli.rb) and is
-published to `tksuns12/homebrew-tap` (`Formula/osm-cli.rb`, installing `bash`,
+published to `open-secret-manager/homebrew-tap` (`Formula/osm-cli.rb`, installing `bash`,
 `zsh`, and `fish` completions automatically):
 
 ```sh
-brew install tksuns12/tap/osm-cli
+brew install open-secret-manager/tap/osm-cli
 ```
 
 ### Building from source

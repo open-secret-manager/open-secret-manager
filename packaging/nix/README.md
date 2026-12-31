@@ -12,13 +12,13 @@ verification):
 
 ```sh
 # Read-only vault CLI and `osm://` secret-env runner (with bash/zsh/fish completions)
-nix run github:tksuns12/open-secret-manager/desktop-v0.9.0#osm-cli -- --version
+nix run github:open-secret-manager/open-secret-manager/desktop-v0.9.0#osm-cli -- --version
 
 # Stateless blind TCP + WebSocket relay (compiled with `--features relay-ws`)
-nix run github:tksuns12/open-secret-manager/desktop-v0.9.0#osm-relay -- /var/lib/osm-relay '[::]:47830' relay.example.org:47830
+nix run github:open-secret-manager/open-secret-manager/desktop-v0.9.0#osm-relay -- /var/lib/osm-relay '[::]:47830' relay.example.org:47830
 
 # Browser native-messaging host bridge
-nix build github:tksuns12/open-secret-manager/desktop-v0.9.0#osm-native-host
+nix build github:open-secret-manager/open-secret-manager/desktop-v0.9.0#osm-native-host
 ```
 
 Contributor development shell (Rust, Node 24, and Linux desktop GTK/WebKitGTK
@@ -45,7 +45,7 @@ Add the flake to your NixOS configuration inputs and import
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    open-secret-manager.url = "github:tksuns12/open-secret-manager/desktop-v0.9.0";
+    open-secret-manager.url = "github:open-secret-manager/open-secret-manager/desktop-v0.9.0";
   };
 
   outputs = { nixpkgs, open-secret-manager, ... }: {

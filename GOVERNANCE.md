@@ -9,7 +9,7 @@ continuity.
 Open Secret Manager currently uses a **single-maintainer governance model**
 (benevolent maintainer). Technical proposals, security findings, and feature
 discussions happen openly in
-[GitHub Issues](https://github.com/tksuns12/open-secret-manager/issues),
+[GitHub Issues](https://github.com/open-secret-manager/open-secret-manager/issues),
 Pull Requests, and Architecture Decision Records under
 [`docs/adr/`](docs/adr/). When consensus is not reached, the project maintainer
 makes the final decision, grounded in the repository's explicit security

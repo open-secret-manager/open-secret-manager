@@ -1,12 +1,12 @@
 # SPDX-FileCopyrightText: 2026 Open Secret Manager contributors
 # SPDX-License-Identifier: GPL-3.0-only
-# Maintainer: Open Secret Manager contributors <https://github.com/tksuns12/open-secret-manager/issues>
+# Maintainer: Open Secret Manager contributors <https://github.com/open-secret-manager/open-secret-manager/issues>
 pkgname=open-secret-manager-bin
 pkgver=0.9.0
 pkgrel=1
 pkgdesc='Owner-controlled, peer-to-peer password, passkey, and SSH key manager with no server'
 arch=('x86_64')
-url='https://github.com/tksuns12/open-secret-manager'
+url='https://github.com/open-secret-manager/open-secret-manager'
 license=('GPL-3.0-only')
 depends=(
   'cairo'

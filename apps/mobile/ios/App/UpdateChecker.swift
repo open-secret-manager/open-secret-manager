@@ -66,7 +66,7 @@ enum UpdateChecker {
     static let checkIntervalSeconds: TimeInterval = 24 * 60 * 60
 
     static let releasesApiURL = URL(
-        string: "https://api.github.com/repos/tksuns12/open-secret-manager/releases?per_page=20"
+        string: "https://api.github.com/repos/open-secret-manager/open-secret-manager/releases?per_page=20"
     )!
     static let maxApiBytes = 512 * 1024
     static let maxManifestBytes = 64 * 1024
@@ -134,7 +134,7 @@ enum UpdateChecker {
         guard let url = URL(string: raw),
               url.scheme?.lowercased() == "https",
               url.host?.lowercased() == "github.com",
-              url.path.hasPrefix("/tksuns12/open-secret-manager/releases/") else {
+              url.path.hasPrefix("/open-secret-manager/open-secret-manager/releases/") else {
             return nil
         }
         return url

@@ -135,7 +135,7 @@ final class UpdateCheckerTests: XCTestCase {
 
         XCTAssertThrowsError(
             try UpdateChecker.validateURL(
-                URL(string: "http://api.github.com/repos/tksuns12/open-secret-manager/releases")!,
+                URL(string: "http://api.github.com/repos/open-secret-manager/open-secret-manager/releases")!,
                 allowAssetRedirects: false
             )
         ) { error in
@@ -144,7 +144,7 @@ final class UpdateCheckerTests: XCTestCase {
 
         XCTAssertThrowsError(
             try UpdateChecker.validateURL(
-                URL(string: "https://github.com/tksuns12/open-secret-manager/releases")!,
+                URL(string: "https://github.com/open-secret-manager/open-secret-manager/releases")!,
                 allowAssetRedirects: false
             )
         ) { error in
@@ -152,7 +152,7 @@ final class UpdateCheckerTests: XCTestCase {
         }
 
         for allowed in [
-            "https://github.com/tksuns12/open-secret-manager/releases/download/android-v0.5.1/release-manifest.json",
+            "https://github.com/open-secret-manager/open-secret-manager/releases/download/android-v0.5.1/release-manifest.json",
             "https://objects.githubusercontent.com/github-production-release-asset-123/manifest",
             "https://release-assets.githubusercontent.com/github-production-release-asset-123/manifest",
         ] {
@@ -182,11 +182,11 @@ final class UpdateCheckerTests: XCTestCase {
     }
 
     func testValidatedReleaseUrlAcceptsOnlyCanonicalGitHubReleases() {
-        let valid = "https://github.com/tksuns12/open-secret-manager/releases/tag/android-v0.5.1"
+        let valid = "https://github.com/open-secret-manager/open-secret-manager/releases/tag/android-v0.5.1"
         XCTAssertEqual(UpdateChecker.validatedReleaseURL(valid)?.absoluteString, valid)
 
-        XCTAssertNil(UpdateChecker.validatedReleaseURL("http://github.com/tksuns12/open-secret-manager/releases/tag/android-v0.5.1"))
-        XCTAssertNil(UpdateChecker.validatedReleaseURL("https://evil.example/tksuns12/open-secret-manager/releases/tag/android-v0.5.1"))
+        XCTAssertNil(UpdateChecker.validatedReleaseURL("http://github.com/open-secret-manager/open-secret-manager/releases/tag/android-v0.5.1"))
+        XCTAssertNil(UpdateChecker.validatedReleaseURL("https://evil.example/open-secret-manager/open-secret-manager/releases/tag/android-v0.5.1"))
         XCTAssertNil(UpdateChecker.validatedReleaseURL("https://github.com/other/repo/releases/tag/android-v0.5.1"))
         XCTAssertNil(UpdateChecker.validatedReleaseURL("javascript:alert(1)"))
     }
@@ -230,7 +230,7 @@ final class UpdateCheckerTests: XCTestCase {
         XCTAssertTrue(summary.has2of2Assets)
         XCTAssertEqual(
             summary.releaseUrl,
-            "https://github.com/tksuns12/open-secret-manager/releases/tag/android-v0.5.2"
+            "https://github.com/open-secret-manager/open-secret-manager/releases/tag/android-v0.5.2"
         )
         XCTAssertEqual(summary.publishedAt, "2026-12-14")
 

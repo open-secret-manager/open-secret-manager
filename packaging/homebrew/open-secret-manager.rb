@@ -4,10 +4,10 @@ cask "open-secret-manager" do
   version "0.9.0"
   sha256 "78861b7aa78a24cdfb7f5e0f0004c850d54b9a0801244ba62220cb27f6e9aa6f"
 
-  url "https://github.com/tksuns12/open-secret-manager/releases/download/desktop-v#{version}/Open-Secret-Manager-#{version}-macos-#{arch}.dmg"
+  url "https://github.com/open-secret-manager/open-secret-manager/releases/download/desktop-v#{version}/Open-Secret-Manager-#{version}-macos-#{arch}.dmg"
   name "Open Secret Manager"
   desc "Owner-controlled, peer-to-peer password manager with no account or server"
-  homepage "https://github.com/tksuns12/open-secret-manager"
+  homepage "https://github.com/open-secret-manager/open-secret-manager"
 
   livecheck do
     url :url

@@ -50,7 +50,7 @@ Requiring **both** independent factors, plus a strict monotonic version check (`
         Android: verify release metadata & cert pin -> F-Droid / Obtainium / browser handoff
 ```
 
-- If an offline signing key leaks alone, Factor 2 blocks forged releases because the attacker cannot mint a valid GitHub Actions workflow attestation from `https://github.com/tksuns12/open-secret-manager/.github/workflows/release-desktop.yml@refs/tags/desktop-vX.Y.Z`.
+- If an offline signing key leaks alone, Factor 2 blocks forged releases because the attacker cannot mint a valid GitHub Actions workflow attestation from `https://github.com/open-secret-manager/open-secret-manager/.github/workflows/release-desktop.yml@refs/tags/desktop-vX.Y.Z`.
 - If the GitHub account or CI workflow is compromised alone, Factor 1 blocks forged releases because the offline signing key never touches GitHub Actions.
 
 ---

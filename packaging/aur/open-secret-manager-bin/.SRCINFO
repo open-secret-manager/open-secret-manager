@@ -2,7 +2,7 @@ pkgbase = open-secret-manager-bin
 	pkgdesc = Owner-controlled, peer-to-peer password, passkey, and SSH key manager with no server
 	pkgver = 0.9.0
 	pkgrel = 1
-	url = https://github.com/tksuns12/open-secret-manager
+	url = https://github.com/open-secret-manager/open-secret-manager
 	arch = x86_64
 	license = GPL-3.0-only
 	depends = cairo
@@ -22,7 +22,7 @@ pkgbase = open-secret-manager-bin
 	conflicts = open-secret-manager
 	options = !strip
 	options = !debug
-	source = Open-Secret-Manager-0.9.0-linux-amd64.deb::https://github.com/tksuns12/open-secret-manager/releases/download/desktop-v0.9.0/Open-Secret-Manager-0.9.0-linux-amd64.deb
+	source = Open-Secret-Manager-0.9.0-linux-amd64.deb::https://github.com/open-secret-manager/open-secret-manager/releases/download/desktop-v0.9.0/Open-Secret-Manager-0.9.0-linux-amd64.deb
 	sha256sums = a62e1e1f1073f73470c2144ec20dcd8f8a32fa851d377df18df0ef2208381400
 
 pkgname = open-secret-manager-bin

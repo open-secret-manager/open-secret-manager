@@ -81,5 +81,5 @@ an invitation's QR code, and no picture is kept.
 
 ## Questions
 
-Open an issue at <https://github.com/tksuns12/open-secret-manager/issues>.
+Open an issue at <https://github.com/open-secret-manager/open-secret-manager/issues>.
 To report a weakness privately, see [SECURITY.md](SECURITY.md).

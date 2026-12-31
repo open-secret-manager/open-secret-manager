@@ -18,7 +18,7 @@ let
   };
 
   commonMeta = {
-    homepage = "https://github.com/tksuns12/open-secret-manager";
+    homepage = "https://github.com/open-secret-manager/open-secret-manager";
     license = lib.licenses.gpl3Only;
     platforms = lib.platforms.unix;
   };

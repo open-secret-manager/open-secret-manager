@@ -26,7 +26,7 @@ GitHub Release artifacts following [`docs/release.md`](../../docs/release.md):
 1. **Download the release assets** for `desktop-v<version>` into a temporary
    directory (`release-dir/`):
    ```sh
-   gh release download "desktop-v<version>" --repo tksuns12/open-secret-manager --dir release-dir
+   gh release download "desktop-v<version>" --repo open-secret-manager/open-secret-manager --dir release-dir
    ```
 2. **Verify SHA-256 sums:**
    ```sh
@@ -36,7 +36,7 @@ GitHub Release artifacts following [`docs/release.md`](../../docs/release.md):
    ```sh
    gh attestation verify "release-dir/Open-Secret-Manager-<version>-linux-amd64.deb" \
      --bundle "release-dir/Open-Secret-Manager-<version>-linux-amd64.deb.sigstore.json" \
-     --repo tksuns12/open-secret-manager
+     --repo open-secret-manager/open-secret-manager
    ```
 4. **Verify the full 2-of-2 release manifest** (offline hybrid
    `Ed25519 + FIPS 204 ML-DSA-65` maintainer signature AND Sigstore SLSA
