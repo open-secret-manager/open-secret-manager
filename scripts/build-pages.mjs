@@ -8,8 +8,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const REPO_URL = "https://github.com/tksuns12/open-secret-manager";
-const SITE_ORIGIN = "https://tksuns12.github.io/open-secret-manager";
+const REPO_URL = "https://github.com/open-secret-manager/open-secret-manager";
+const SITE_ORIGIN = "https://open-secret-manager.github.io/open-secret-manager";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ARTICLES_DIR = path.join(ROOT, "docs", "articles");

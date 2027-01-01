@@ -33,7 +33,7 @@ object UpdateChecker {
     private const val CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L
 
     private const val RELEASES_API_URL =
-        "https://api.github.com/repos/tksuns12/open-secret-manager/releases?per_page=20"
+        "https://api.github.com/repos/open-secret-manager/open-secret-manager/releases?per_page=20"
     private const val MAX_API_BYTES = 512 * 1024
     private const val MAX_MANIFEST_BYTES = 64 * 1024
     private const val MAX_SIG_BYTES = 16 * 1024
@@ -49,7 +49,7 @@ object UpdateChecker {
 
     const val FDROID_URL = "https://f-droid.org/packages/org.opensecretmanager.app/"
     const val OBTAINIUM_DEEP_LINK =
-        "obtainium://add/https://github.com/tksuns12/open-secret-manager"
+        "obtainium://add/https://github.com/open-secret-manager/open-secret-manager"
     const val OBTAINIUM_FALLBACK_URL = "https://obtainium.imranr.dev/"
     const val PINNED_CERT_DISPLAY =
         "17:26:C7:48:A0:13:35:9D:39:E8:81:18:23:05:19:F0:86:8A:E8:05:EC:1F:9D:86:E2:8C:B5:D5:47:0F:B9:E2"

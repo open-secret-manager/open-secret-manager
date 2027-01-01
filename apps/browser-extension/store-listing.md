@@ -12,9 +12,9 @@ from `scripts/package-extension.sh`.
   you are on. Nothing leaves your devices.
 - **Category:** AMO: Privacy & Security. Chrome Web Store: Privacy &
   Security (or Tools, where that category is not offered).
-- **Homepage:** https://github.com/tksuns12/open-secret-manager
-- **Support:** https://github.com/tksuns12/open-secret-manager/issues
-- **Privacy policy:** https://github.com/tksuns12/open-secret-manager/blob/main/PRIVACY.md
+- **Homepage:** https://github.com/open-secret-manager/open-secret-manager
+- **Support:** https://github.com/open-secret-manager/open-secret-manager/issues
+- **Privacy policy:** https://github.com/open-secret-manager/open-secret-manager/blob/main/PRIVACY.md
 - **License:** GPL-3.0-only
 - **Screenshots** (1280×800 JPEG, a caption over the desktop window's
   preview on sample data), in this order: `store/screenshot-1-login.jpg`,
@@ -32,7 +32,7 @@ directly: no account, no server, no telemetry.
 
 This extension connects your browser to the Open Secret Manager desktop app
 on the same computer (macOS; a Linux package is also built). It needs the
-app, from https://github.com/tksuns12/open-secret-manager/releases.
+app, from https://github.com/open-secret-manager/open-secret-manager/releases.
 
 - Press the extension's button on a page, and the app shows the logins
   saved for that page's exact address (HTTPS, the same host and port). The
@@ -55,7 +55,7 @@ Open Secret Manager는 기기마다 암호화된 vault를 따로 갖고 기기�
 
 이 확장은 같은 컴퓨터의 Open Secret Manager 데스크톱 앱(macOS, Linux
 패키지도 있음)과 브라우저를 잇습니다. 앱이 필요합니다:
-https://github.com/tksuns12/open-secret-manager/releases
+https://github.com/open-secret-manager/open-secret-manager/releases
 
 - 페이지에서 확장 버튼을 누르면, 앱이 그 페이지 주소(HTTPS, 같은 호스트와
   포트)로 저장된 로그인을 보여 줍니다. 고른 것만 채우며, 고르기 전에는

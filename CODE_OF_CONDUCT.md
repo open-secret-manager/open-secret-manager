@@ -60,7 +60,7 @@ representative at an online or offline event.
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the project maintainer responsible for enforcement via GitHub
-private reporting ([Security Advisories](https://github.com/tksuns12/open-secret-manager/security/advisories/new)
+private reporting ([Security Advisories](https://github.com/open-secret-manager/open-secret-manager/security/advisories/new)
 marked as conduct report if no direct email is available, or directly through
 the repository maintainer `@tksuns12` on GitHub). All complaints will be
 reviewed and investigated promptly and fairly.

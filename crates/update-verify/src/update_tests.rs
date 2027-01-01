@@ -123,7 +123,7 @@ fn verify_android_update_end_to_end_happy_path_and_all_rejection_branches() {
     assert_eq!(verified.released_at, "2026-12-12T04:00:00Z");
     assert_eq!(
         verified.release_url,
-        "https://github.com/tksuns12/open-secret-manager/releases/tag/android-v0.5.0"
+        "https://github.com/open-secret-manager/open-secret-manager/releases/tag/android-v0.5.0"
     );
     assert_eq!(
         verified.apk_name,

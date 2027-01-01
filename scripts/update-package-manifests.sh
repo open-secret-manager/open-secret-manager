@@ -51,10 +51,10 @@ cask "open-secret-manager" do
   version "$version"
   sha256 "$macos_sha"
 
-  url "https://github.com/tksuns12/open-secret-manager/releases/download/desktop-v#{version}/Open-Secret-Manager-#{version}-macos-#{arch}.dmg"
+  url "https://github.com/open-secret-manager/open-secret-manager/releases/download/desktop-v#{version}/Open-Secret-Manager-#{version}-macos-#{arch}.dmg"
   name "Open Secret Manager"
   desc "Owner-controlled, peer-to-peer password manager with no account or server"
-  homepage "https://github.com/tksuns12/open-secret-manager"
+  homepage "https://github.com/open-secret-manager/open-secret-manager"
 
   livecheck do
     url :url
@@ -118,7 +118,7 @@ UpgradeBehavior: install
 ReleaseDate: $release_date
 Installers:
 - Architecture: x64
-  InstallerUrl: https://github.com/tksuns12/open-secret-manager/releases/download/desktop-v$version/Open-Secret-Manager-$version-windows-x64-setup.exe
+  InstallerUrl: https://github.com/open-secret-manager/open-secret-manager/releases/download/desktop-v$version/Open-Secret-Manager-$version-windows-x64-setup.exe
   InstallerSha256: $win_sha
 ManifestType: installer
 ManifestVersion: 1.28.0
@@ -131,12 +131,13 @@ PackageIdentifier: tksuns12.OpenSecretManager
 PackageVersion: $version
 PackageLocale: en-US
 Publisher: Open Secret Manager contributors
-PublisherUrl: https://github.com/tksuns12/open-secret-manager
-PublisherSupportUrl: https://github.com/tksuns12/open-secret-manager/issues
+PublisherUrl: https://github.com/open-secret-manager/open-secret-manager
+PublisherSupportUrl: https://github.com/open-secret-manager/open-secret-manager/issues
+PrivacyUrl: https://github.com/open-secret-manager/open-secret-manager/blob/main/PRIVACY.md
 PackageName: Open Secret Manager
-PackageUrl: https://github.com/tksuns12/open-secret-manager
+PackageUrl: https://github.com/open-secret-manager/open-secret-manager
 License: GPL-3.0-only
-LicenseUrl: https://github.com/tksuns12/open-secret-manager/blob/main/LICENSE
+LicenseUrl: https://github.com/open-secret-manager/open-secret-manager/blob/main/LICENSE
 Copyright: Copyright (c) 2026 Open Secret Manager contributors
 ShortDescription: Owner-controlled, peer-to-peer password manager with no account or server
 Description: >-
@@ -152,7 +153,7 @@ Tags:
 - totp
 - p2p
 - offline
-ReleaseNotesUrl: https://github.com/tksuns12/open-secret-manager/releases/tag/desktop-v$version
+ReleaseNotesUrl: https://github.com/open-secret-manager/open-secret-manager/releases/tag/desktop-v$version
 InstallationNotes: >-
   Open Secret Manager uses the Microsoft WebView2 Runtime. The installer is
   unsigned; Windows SmartScreen may show a warning on first run.
@@ -171,7 +172,7 @@ if [ -n "$linux_deb_sha" ]; then
             /^sha256sums=/ { print "sha256sums=(" sq sha sq ")"; next }
             /^\tsha256sums = / { print "\tsha256sums = " sha; next }
             /^\tsource = Open-Secret-Manager-.*-linux-amd64\.deb::/ {
-                print "\tsource = Open-Secret-Manager-" ver "-linux-amd64.deb::https://github.com/tksuns12/open-secret-manager/releases/download/desktop-v" ver "/Open-Secret-Manager-" ver "-linux-amd64.deb"
+                print "\tsource = Open-Secret-Manager-" ver "-linux-amd64.deb::https://github.com/open-secret-manager/open-secret-manager/releases/download/desktop-v" ver "/Open-Secret-Manager-" ver "-linux-amd64.deb"
                 next
             }
             { print }
@@ -190,7 +191,7 @@ if [ -n "$src_tar_sha" ]; then
             /^sha256sums=/ { print "sha256sums=(" sq sha sq ")"; next }
             /^\tsha256sums = / { print "\tsha256sums = " sha; next }
             /^\tsource = open-secret-manager-.*\.tar\.gz::/ {
-                print "\tsource = open-secret-manager-" ver ".tar.gz::https://github.com/tksuns12/open-secret-manager/archive/refs/tags/desktop-v" ver ".tar.gz"
+                print "\tsource = open-secret-manager-" ver ".tar.gz::https://github.com/open-secret-manager/open-secret-manager/archive/refs/tags/desktop-v" ver ".tar.gz"
                 next
             }
             { print }

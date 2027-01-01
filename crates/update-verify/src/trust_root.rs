@@ -18,7 +18,7 @@ pub const ML_DSA_65_SEED_LEN: usize = 32;
 const MANIFEST_KEY_ID_DOMAIN: &[u8] = b"osm-release-manifest-key-id-v1\0";
 
 /// Default GitHub repository owner for Open Secret Manager.
-pub const DEFAULT_REPO_OWNER: &str = "tksuns12";
+pub const DEFAULT_REPO_OWNER: &str = "open-secret-manager";
 /// Default GitHub repository name for Open Secret Manager.
 pub const DEFAULT_REPO_NAME: &str = "open-secret-manager";
 /// Expected OIDC issuer for GitHub Actions Sigstore attestations.

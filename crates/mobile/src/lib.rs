@@ -3275,7 +3275,7 @@ mod update_tests {
         assert!(summary.has_2of2_assets);
         assert_eq!(
             summary.release_url,
-            "https://github.com/tksuns12/open-secret-manager/releases/tag/android-v0.5.1"
+            "https://github.com/open-secret-manager/open-secret-manager/releases/tag/android-v0.5.1"
         );
         assert_eq!(summary.published_at.as_deref(), Some("2026-12-12"));
     }

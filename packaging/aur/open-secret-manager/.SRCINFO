@@ -2,7 +2,7 @@ pkgbase = open-secret-manager
 	pkgdesc = Owner-controlled, peer-to-peer password, passkey, and SSH key manager with no server
 	pkgver = 0.9.0
 	pkgrel = 1
-	url = https://github.com/tksuns12/open-secret-manager
+	url = https://github.com/open-secret-manager/open-secret-manager
 	arch = x86_64
 	arch = aarch64
 	license = GPL-3.0-only
@@ -26,7 +26,7 @@ pkgbase = open-secret-manager
 	optdepends = gnome-keyring: Secret Service keystore integration for peer keys and rollback checkpoints
 	optdepends = xdg-desktop-portal: native file chooser dialogs
 	options = !lto
-	source = open-secret-manager-0.9.0.tar.gz::https://github.com/tksuns12/open-secret-manager/archive/refs/tags/desktop-v0.9.0.tar.gz
+	source = open-secret-manager-0.9.0.tar.gz::https://github.com/open-secret-manager/open-secret-manager/archive/refs/tags/desktop-v0.9.0.tar.gz
 	sha256sums = a632078ed78d5852ea7c16d82c657aa0104fb43ac8ac59d1df529cf6063bf8cd
 
 pkgname = open-secret-manager

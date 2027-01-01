@@ -36,11 +36,11 @@ use tokio::sync::Mutex;
 use crate::{AppState, CommandError};
 
 const RELEASES_API_URL: &str =
-    "https://api.github.com/repos/tksuns12/open-secret-manager/releases?per_page=20";
+    "https://api.github.com/repos/open-secret-manager/open-secret-manager/releases?per_page=20";
 const RELEASE_URL_PREFIX: &str =
-    "https://github.com/tksuns12/open-secret-manager/releases/tag/desktop-v";
+    "https://github.com/open-secret-manager/open-secret-manager/releases/tag/desktop-v";
 const DOWNLOAD_URL_PREFIX: &str =
-    "https://github.com/tksuns12/open-secret-manager/releases/download/desktop-v";
+    "https://github.com/open-secret-manager/open-secret-manager/releases/download/desktop-v";
 const TAG_PREFIX: &str = "desktop-v";
 const MANIFEST_ASSET_NAME: &str = "release-manifest.json";
 const MANIFEST_SIG_ASSET_NAME: &str = "release-manifest.json.sig";
@@ -1193,7 +1193,7 @@ mod tests {
                 latest: "0.1.5".into(),
                 available: true,
                 release_url:
-                    "https://github.com/tksuns12/open-secret-manager/releases/tag/desktop-v0.1.5"
+                    "https://github.com/open-secret-manager/open-secret-manager/releases/tag/desktop-v0.1.5"
                         .into(),
                 published_at: Some("2026-12-05".into()),
                 verified_2of2: false,
@@ -1261,13 +1261,13 @@ mod tests {
         assert_eq!(parse_desktop_tag("desktop-v0.1"), None);
 
         assert!(is_release_url(
-            "https://github.com/tksuns12/open-secret-manager/releases/tag/desktop-v0.1.4"
+            "https://github.com/open-secret-manager/open-secret-manager/releases/tag/desktop-v0.1.4"
         ));
         assert!(!is_release_url(
-            "https://github.com/tksuns12/open-secret-manager/releases/tag/desktop-v0.1.4?foo=bar"
+            "https://github.com/open-secret-manager/open-secret-manager/releases/tag/desktop-v0.1.4?foo=bar"
         ));
         assert!(!is_release_url(
-            "https://evil.example/tksuns12/open-secret-manager/releases/tag/desktop-v0.1.4"
+            "https://evil.example/open-secret-manager/open-secret-manager/releases/tag/desktop-v0.1.4"
         ));
         let app = tauri::test::mock_builder()
             .build(tauri::test::mock_context(tauri::test::noop_assets()))

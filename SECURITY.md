@@ -6,7 +6,7 @@ most bugs. Please report one privately first, not in a public issue.
 ## Reporting a weakness
 
 Use GitHub's private vulnerability reporting form:
-[Report a vulnerability](https://github.com/tksuns12/open-secret-manager/security/advisories/new)
+[Report a vulnerability](https://github.com/open-secret-manager/open-secret-manager/security/advisories/new)
 (under the repository's **Security** tab). Only the maintainer sees the
 report. Say what an attacker can do, what they need for it (a stolen file,
 a place on the network, a web page the owner visits, an app on the phone),

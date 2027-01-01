@@ -2,18 +2,18 @@
 
 # Open Secret Manager
 
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/tksuns12/open-secret-manager/badge)](https://scorecard.dev/viewer/?uri=github.com/tksuns12/open-secret-manager)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/open-secret-manager/open-secret-manager/badge)](https://scorecard.dev/viewer/?uri=github.com/open-secret-manager/open-secret-manager)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17545/badge)](https://www.bestpractices.dev/projects/17545)
-[![CodeQL](https://github.com/tksuns12/open-secret-manager/actions/workflows/codeql.yml/badge.svg)](https://github.com/tksuns12/open-secret-manager/actions/workflows/codeql.yml)
-[![Security audits & fuzzing](https://github.com/tksuns12/open-secret-manager/actions/workflows/fuzz.yml/badge.svg)](https://github.com/tksuns12/open-secret-manager/actions/workflows/fuzz.yml)
+[![CodeQL](https://github.com/open-secret-manager/open-secret-manager/actions/workflows/codeql.yml/badge.svg)](https://github.com/open-secret-manager/open-secret-manager/actions/workflows/codeql.yml)
+[![Security audits & fuzzing](https://github.com/open-secret-manager/open-secret-manager/actions/workflows/fuzz.yml/badge.svg)](https://github.com/open-secret-manager/open-secret-manager/actions/workflows/fuzz.yml)
 
-[![CI (Linux & macOS)](https://github.com/tksuns12/open-secret-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/tksuns12/open-secret-manager/actions/workflows/ci.yml)
-[![Windows CI](https://github.com/tksuns12/open-secret-manager/actions/workflows/windows.yml/badge.svg)](https://github.com/tksuns12/open-secret-manager/actions/workflows/windows.yml)
-[![License: GPL-3.0](https://img.shields.io/github/license/tksuns12/open-secret-manager?color=blue)](LICENSE)
+[![CI (Linux & macOS)](https://github.com/open-secret-manager/open-secret-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/open-secret-manager/open-secret-manager/actions/workflows/ci.yml)
+[![Windows CI](https://github.com/open-secret-manager/open-secret-manager/actions/workflows/windows.yml/badge.svg)](https://github.com/open-secret-manager/open-secret-manager/actions/workflows/windows.yml)
+[![License: GPL-3.0](https://img.shields.io/github/license/open-secret-manager/open-secret-manager?color=blue)](LICENSE)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/gilkang)
 
-[![Desktop release](https://img.shields.io/github/v/release/tksuns12/open-secret-manager?label=Desktop&logo=github)](https://github.com/tksuns12/open-secret-manager/releases/latest)
-[![Android release](https://img.shields.io/github/v/tag/tksuns12/open-secret-manager?filter=android-v*&label=Android&sort=semver&logo=android)](https://github.com/tksuns12/open-secret-manager/releases)
+[![Desktop release](https://img.shields.io/github/v/release/open-secret-manager/open-secret-manager?label=Desktop&logo=github)](https://github.com/open-secret-manager/open-secret-manager/releases/latest)
+[![Android release](https://img.shields.io/github/v/tag/open-secret-manager/open-secret-manager?filter=android-v*&label=Android&sort=semver&logo=android)](https://github.com/open-secret-manager/open-secret-manager/releases)
 [![Chrome Web Store](https://img.shields.io/chrome-web-store/v/pnjdoenkfffomcidikbkcegcpgipdjog?label=Chrome%20Web%20Store&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/pnjdoenkfffomcidikbkcegcpgipdjog)
 [![Firefox Add-ons](https://img.shields.io/amo/v/open-secret-manager?label=Firefox%20Add-ons&logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/addon/open-secret-manager/)
 
@@ -159,11 +159,11 @@ computer, a browser, and a phone sharing one vault.
 
 | Where | How |
 | --- | --- |
-| macOS 14 or later, Apple Silicon | `brew install --cask tksuns12/tap/open-secret-manager` (update with `brew upgrade --cask open-secret-manager`), or the disk image from [Releases](https://github.com/tksuns12/open-secret-manager/releases). It is not notarized, so macOS refuses to open it the first time; choose **Open Anyway** in System Settings › Privacy & Security. [Verify checksums, Sigstore provenance, and 2-of-2 manifest](docs/release.md#how-to-verify-a-download) first. |
-| Windows 10 or later, x86_64 | The `-windows-x64-setup.exe` NSIS user installer from [Releases](https://github.com/tksuns12/open-secret-manager/releases) (WinGet manifests in `packaging/winget/`): needs no administrator and is not signed, so Windows SmartScreen warns the first time; choose **More info**, then **Run anyway**. [Verify the download](docs/release.md#how-to-verify-a-download) first. Tried by the project's owner on one Windows computer, [as far as docs/release.md says](docs/release.md#supported-configurations). |
-| Linux, x86_64 | The `.deb` or portable `.AppImage` from [Releases](https://github.com/tksuns12/open-secret-manager/releases) (each with its own Sigstore SLSA v1 bundle and 2-of-2 signed manifest; run `chmod +x` on the `.AppImage` after [verifying](docs/release.md#how-to-verify-a-download)), or build the minimal-permission Flatpak manifest (`packaging/flatpak/`). Built on Ubuntu 22.04, not yet tried on a Linux desktop. |
-| CLI (`osm-cli`, macOS / Linux / Windows) | `brew install tksuns12/tap/osm-cli` on macOS/Linux, or verified release archives (`cli-v*`) from [Releases](https://github.com/tksuns12/open-secret-manager/releases). See [docs/cli.md](docs/cli.md). |
-| Android 9 or later, 64-bit ARM | The signed APK from [Releases](https://github.com/tksuns12/open-secret-manager/releases) (verified byte-for-byte reproducible against CI's `apk-contents.sha256.sigstore.json`), or [F-Droid](https://f-droid.org/packages/org.opensecretmanager.app/) once `fdroiddata!57672` reopens after `2026-12-30`. Both ship the exact same APK signed with [the project's certificate](docs/release.md#supported-configurations). Passkeys &amp; Credential Manager passwords require Android 14+. |
+| macOS 14 or later, Apple Silicon | `brew install --cask open-secret-manager/tap/open-secret-manager` (update with `brew upgrade --cask open-secret-manager`), or the disk image from [Releases](https://github.com/open-secret-manager/open-secret-manager/releases). It is not notarized, so macOS refuses to open it the first time; choose **Open Anyway** in System Settings › Privacy & Security. [Verify checksums, Sigstore provenance, and 2-of-2 manifest](docs/release.md#how-to-verify-a-download) first. |
+| Windows 10 or later, x86_64 | `winget install tksuns12.OpenSecretManager` (update with `winget upgrade --id tksuns12.OpenSecretManager`), or the `-windows-x64-setup.exe` NSIS user installer from [Releases](https://github.com/open-secret-manager/open-secret-manager/releases): needs no administrator and is not signed, so Windows SmartScreen warns the first time; choose **More info**, then **Run anyway**. [Verify the download](docs/release.md#how-to-verify-a-download) first. Tried by the project's owner on one Windows computer, [as far as docs/release.md says](docs/release.md#supported-configurations). |
+| Linux, x86_64 | The `.deb` or portable `.AppImage` from [Releases](https://github.com/open-secret-manager/open-secret-manager/releases) (each with its own Sigstore SLSA v1 bundle and 2-of-2 signed manifest; run `chmod +x` on the `.AppImage` after [verifying](docs/release.md#how-to-verify-a-download)), or build the minimal-permission Flatpak manifest (`packaging/flatpak/`). Built on Ubuntu 22.04, not yet tried on a Linux desktop. |
+| CLI (`osm-cli`, macOS / Linux / Windows) | `brew install open-secret-manager/tap/osm-cli` on macOS/Linux, or verified release archives (`cli-v*`) from [Releases](https://github.com/open-secret-manager/open-secret-manager/releases). See [docs/cli.md](docs/cli.md). |
+| Android 9 or later, 64-bit ARM | The signed APK from [Releases](https://github.com/open-secret-manager/open-secret-manager/releases) (verified byte-for-byte reproducible against CI's `apk-contents.sha256.sigstore.json`), or [F-Droid](https://f-droid.org/packages/org.opensecretmanager.app/) once `fdroiddata!57672` reopens after `2026-12-30`. Both ship the exact same APK signed with [the project's certificate](docs/release.md#supported-configurations). Passkeys &amp; Credential Manager passwords require Android 14+. |
 | iOS 17 or later | No binary release: build it with Xcode and sign it with an Apple developer team of your own ([how](docs/phone-trial.md#getting-the-app-onto-the-phone)). |
 | Browsers: Chromium-based, Firefox 128 or later | [Chrome Web Store](https://chromewebstore.google.com/detail/pnjdoenkfffomcidikbkcegcpgipdjog) or [Firefox Add-ons](https://addons.mozilla.org/addon/open-secret-manager/), or build from source ([its README](apps/browser-extension/README.md#building-and-loading)). Works with the desktop app (default), paired remotely with your phone, or in opt-in standalone WASM mode. |
 
@@ -356,7 +356,7 @@ A public stable release requires an independent third-party security review.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for coding standards, DCO sign-off,
 testing requirements, and pull requests,
-[GitHub Discussions](https://github.com/tksuns12/open-secret-manager/discussions)
+[GitHub Discussions](https://github.com/open-secret-manager/open-secret-manager/discussions)
 for questions, design feedback, and external security reviews,
 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community standards,
 [GOVERNANCE.md](GOVERNANCE.md) for project roles and decision-making,

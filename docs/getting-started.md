@@ -27,11 +27,11 @@ See the [status in the README](../README.md).
 ## 1. Install the desktop app
 
 Take the app for your computer from
-[Releases](https://github.com/tksuns12/open-secret-manager/releases) — or on
-Apple Silicon macOS via Homebrew:
+[Releases](https://github.com/open-secret-manager/open-secret-manager/releases) — or on
+Apple Silicon macOS via Homebrew (and on Windows via WinGet: `winget install tksuns12.OpenSecretManager`):
 
 ```sh
-brew install --cask tksuns12/tap/open-secret-manager
+brew install --cask open-secret-manager/tap/open-secret-manager
 ```
 
 The [README](../README.md#getting-it) lists what is supported (macOS 14 or
